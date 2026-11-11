@@ -468,6 +468,8 @@ pub(crate) struct Drag {
 }
 
 pub struct LoopcraftApp {
+    #[cfg(not(target_arch = "wasm32"))]
+    updates: updates::Updates,
     pub session: Session,
     pub(crate) drag: Option<Drag>,
     control: Option<Receiver<ControlRequest>>,
@@ -578,6 +580,8 @@ impl LoopcraftApp {
         #[cfg(test)]
         rig::scratch_data();
         LoopcraftApp {
+            #[cfg(not(target_arch = "wasm32"))]
+            updates: Default::default(),
             session,
             drag: None,
             control: None,
@@ -1686,6 +1690,11 @@ impl LoopcraftApp {
                         }
                     }
                     if top == "Help" {
+                        #[cfg(not(target_arch = "wasm32"))]
+                        if widgets::menu_item(self, ui, "menu", "help.checkForUpdates", "Check for Updates…", true) {
+                            self.updates.check(ui.ctx());
+                            ui.close();
+                        }
                         for (link, label, url) in LINKS {
                             if widgets::menu_item(self, ui, "menu", link, label, true) {
                                 ui.ctx().open_url(egui::OpenUrl::new_tab(*url));
@@ -2673,6 +2682,8 @@ impl LoopcraftApp {
 
 impl eframe::App for LoopcraftApp {
     fn on_exit(&mut self) {
+        #[cfg(not(target_arch = "wasm32"))]
+        self.updates.finish();
         // The window closed mid-take: the recording is still written to disk.
         self.end_take();
         // Options switched from the toolbar and the menus are remembered too.
@@ -2691,6 +2702,17 @@ impl eframe::App for LoopcraftApp {
     }
 
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.updates.installing() {
+            // Keep control commands from changing the saved document while files are replaced.
+            // Once ready, retain macOS's application-quit path for the deferred restart.
+            if self.updates.ready() {
+                craft_quit::on_close_request(ctx);
+            } else if ctx.input(|i| i.viewport().close_requested()) {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            }
+            return;
+        }
         self.begin_frame(ctx);
         self.drain_control(ctx);
         self.collect_screenshots(ctx);
@@ -2713,6 +2735,10 @@ impl eframe::App for LoopcraftApp {
         if !self.fonts_ready {
             self.fonts_ready = true;
             ui.ctx().request_repaint();
+            return;
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        if self.updates.show(ui.ctx(), !self.session.dirty && !self.session.jobs.busy() && !self.transport.playing) {
             return;
         }
         self.frame(ui);
@@ -3060,3 +3086,6 @@ mod tests {
         assert!(asked && app.session.project == project && app.session.dirty, "{}", app.status);
     }
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+pub mod updates;

@@ -130,6 +130,7 @@ fn app_icon() -> egui::IconData {
 }
 
 fn main() -> eframe::Result {
+    loopcraft_ui_egui::updates::finish_helper();
     let (mut project, mut demo, mut control) = (None, None, None);
     let mut args = std::env::args().skip(1).peekable();
     while let Some(arg) = args.next() {

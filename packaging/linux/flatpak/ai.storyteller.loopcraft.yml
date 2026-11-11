@@ -19,6 +19,10 @@ sdk-extensions:
   - org.freedesktop.Sdk.Extension.rust-stable
 command: loopcraft
 finish-args:
+  # Release checks and downloads use HTTPS.
+  - --share=network
+  # Verified update helpers run through flatpak-spawn --host.
+  - --talk-name=org.freedesktop.Flatpak
   # Display: Wayland first; X11 only when no Wayland compositor is running.
   - --socket=wayland
   - --socket=fallback-x11
@@ -34,9 +38,6 @@ finish-args:
   # the usual places.
   - --filesystem=xdg-music
   - --filesystem=xdg-documents
-  # Deliberately not granted: network (the optional --control server listens on 127.0.0.1 in
-  # the sandbox; `flatpak override --user --share=network ai.storyteller.loopcraft` exposes it to
-  # host agents) and home/host filesystem access.
 build-options:
   append-path: /usr/lib/sdk/rust-stable/bin
 modules:
