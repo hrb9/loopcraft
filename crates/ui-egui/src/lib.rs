@@ -576,6 +576,12 @@ pub struct LoopcraftApp {
 }
 
 impl LoopcraftApp {
+    /// Show the last update's result once the native window begins drawing.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn show_update_outcome_on_start(&mut self) {
+        self.updates.startup();
+    }
+
     pub fn new(session: Session) -> Self {
         #[cfg(test)]
         rig::scratch_data();

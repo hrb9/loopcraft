@@ -130,7 +130,13 @@ fn app_icon() -> egui::IconData {
 }
 
 fn main() -> eframe::Result {
-    loopcraft_ui_egui::updates::finish_helper();
+    if let Some(result) = loopcraft_ui_egui::updates::finish_helper() {
+        let failed = result.is_err();
+        if let Err(error) = result {
+            eprintln!("Update failed: {error}");
+        }
+        std::process::exit(i32::from(failed));
+    }
     let (mut project, mut demo, mut control) = (None, None, None);
     let mut args = std::env::args().skip(1).peekable();
     while let Some(arg) = args.next() {
@@ -199,6 +205,7 @@ fn main() -> eframe::Result {
                 .with_audio_settings(Box::new(audio))
                 .with_plugin_host(Box::new(plugins::Plugins))
                 .with_recovery();
+            app.show_update_outcome_on_start();
             plugins::start(&cc.egui_ctx);
             // Plugin editors belong to the app's window, and stay in front of it.
             #[cfg(windows)]
