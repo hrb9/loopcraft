@@ -181,7 +181,7 @@ pub fn show(app: &mut LoopcraftApp, ui: &mut Ui) {
     // as the selected one does when it changes.
     let heading = app.focus.heading(grid()).map(|(strip, _)| strip).filter(|strip| *strip < count);
     let state = &mut app.mixer;
-    let selected_now = Some(selected).filter(|_| std::mem::replace(&mut state.shown, (selected, m.strip)) != (selected, m.strip));
+    let selected_now = (std::mem::replace(&mut state.shown, (selected, m.strip)) != (selected, m.strip)).then_some(selected);
     for strip in heading.into_iter().chain(selected_now).filter(|strip| *strip > 0) {
         let x = m.strip * (strip - 1) as f32;
         state.scroll = state.scroll.max(x + m.strip - page).min(x);

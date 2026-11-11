@@ -425,7 +425,7 @@ impl Focus {
         if let Some(before) = self.pending.take() {
             self.stop_seen(ui.ctx(), before, None);
         }
-        self.pending = Some(resp.id).filter(|_| self.leave.is_some() && resp.sense.is_focusable());
+        self.pending = (self.leave.is_some() && resp.sense.is_focusable()).then_some(resp.id);
         // The key that pressed a control is spent on it: what the press opens (a list, a window)
         // is laid out later in the same frame and must not take that key as its own as well.
         if resp.clicked() && !resp.clicked_by(egui::PointerButton::Primary) {
@@ -470,7 +470,7 @@ impl Focus {
             if back && !self.passed {
                 self.before = Some(id);
             }
-            Some(id).filter(|_| !back && self.passed)
+            (!back && self.passed).then_some(id)
         };
         if let Some(to) = to {
             self.leave = None;
