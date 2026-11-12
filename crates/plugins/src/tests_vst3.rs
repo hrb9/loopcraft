@@ -51,7 +51,7 @@ impl IComponentTrait for Stand {
         kResultOk
     }
     unsafe fn getBusCount(&self, kind: MediaType, dir: BusDirection) -> int32 {
-        match (kind, dir) {
+        match (kind as u32, dir as u32) {
             (MediaTypes_::kAudio, BusDirections_::kOutput) => 1,
             (MediaTypes_::kAudio, BusDirections_::kInput) => i32::from(!self.instrument),
             (MediaTypes_::kEvent, BusDirections_::kInput) => i32::from(self.instrument),
@@ -62,7 +62,7 @@ impl IComponentTrait for Stand {
         let Some(bus) = (unsafe { bus.as_mut() }) else { return kInvalidArgument };
         bus.mediaType = kind;
         bus.direction = dir;
-        bus.channelCount = if kind == MediaTypes_::kAudio { 2 } else { 16 };
+        bus.channelCount = if kind == MediaTypes_::kAudio as i32 { 2 } else { 16 };
         kResultOk
     }
     unsafe fn getRoutingInfo(&self, _in: *mut RoutingInfo, _out: *mut RoutingInfo) -> tresult {
