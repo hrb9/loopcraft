@@ -1,6 +1,6 @@
 [package]
 name = "loopcraft-audiofile"
-description = "LoopCraft audio file I/O: decode WAV/AIFF/FLAC/MP3/Ogg/AAC, encode WAV/FLAC/MP3/Ogg Vorbis"
+description = "LoopCraft audio file I/O: decode WAV/AIFF/FLAC/MP3/Ogg/AAC/M4A/ALAC/CAF/MKV/WebM, encode WAV/FLAC (via craft-libs), MP3/Ogg Vorbis (hand-written fallback)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -11,7 +11,13 @@ workspace = true
 
 [dependencies]
 loopcraft-dsp = { workspace = true }
-symphonia = { workspace = true }
+# Encoding delegates to craft-libs (WAV, AIFF, FLAC); MP3 and Ogg Vorbis encoding
+# remain hand-written (craft-audio does not cover them).
+craft-audio = { workspace = true }
+# SoundFont 2 parsing delegates to craft-sf2.
+craft-sf2 = { workspace = true }
+# Error handling for the public API.
+thiserror = "2"
 
 # Ogg Vorbis export (BSD-3-Clause; builds the reference libvorbis, BSD-3-Clause, from its C sources).
 # Not on the web: there is no C compiler for that build.

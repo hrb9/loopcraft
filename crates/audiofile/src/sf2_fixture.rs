@@ -73,3 +73,15 @@ pub fn build(samples: &[Sample], preset_gens: &[(u16, i16)], copies: usize) -> V
     let info = [chunk(b"ifil", &[2, 0, 1, 0]), chunk(b"isng", b"EMU8000\0"), chunk(b"INAM", b"Tiny\0")];
     chunk(b"RIFF", &[&b"sfbk"[..], &list(b"INFO", &info), &list(b"sdta", &[chunk(b"smpl", &smpl)]), &list(b"pdta", &pdta)].concat())
 }
+
+/// A tiny SoundFont for testing: one sample, one preset with two regions.
+pub fn tiny() -> Vec<u8> {
+    let a = Sample {
+        data: (0..100).map(|i| i * 300).collect(),
+        rate: 22050,
+        pitch: 60,
+        gens: vec![(43, range(0, 63)), (54, 1), (2, 10), (3, -10), (17, -250), (48, 200), (37, 200), (38, 1200)],
+    };
+    let b = Sample { data: vec![-32768; 80], rate: 44100, pitch: 72, gens: vec![(43, range(64, 127)), (58, 70), (51, 1), (52, -50)] };
+    build(&[a, b], &[(52, 25)], 1)
+}

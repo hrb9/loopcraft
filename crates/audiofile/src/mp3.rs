@@ -14,7 +14,32 @@ use std::f64::consts::PI;
 
 use loopcraft_dsp::AudioBuffer;
 
-use crate::flac::Bits;
+/// MSB-first bit writer, reused by both FLAC and MP3 encoders.
+#[derive(Default)]
+struct Bits {
+    out: Vec<u8>,
+    acc: u64,
+    pending: u32,
+}
+
+impl Bits {
+    fn put(&mut self, value: u64, bits: u32) {
+        self.acc = (self.acc << bits) | (value & ((1 << bits) - 1));
+        self.pending += bits;
+        while self.pending >= 8 {
+            self.pending -= 8;
+            self.out.push((self.acc >> self.pending) as u8);
+        }
+    }
+
+    fn align(&mut self) {
+        self.put(0, (8 - self.pending) % 8);
+    }
+
+    fn len(&self) -> usize {
+        self.out.len() * 8 + self.pending as usize
+    }
+}
 
 mod tables;
 use tables::*;
@@ -270,10 +295,17 @@ fn write_lines(w: &mut Bits, q: &[u32; LINES], xr: &[f32; LINES], coding: &Codin
 /// number means the next one up), mono or stereo: the first two channels are kept, and samples
 /// are clipped to full scale. The sample rate must be one of [`MP3_RATES`]; the format holds no
 /// other, and for any other the result is empty, so resample or refuse before calling.
-pub fn encode_mp3(audio: &AudioBuffer, kbps: u32) -> Vec<u8> {
+pub fn encode_mp3(audio: &AudioBuffer, kbps: u32) -> Result<Vec<u8>, String> {
     let rate = audio.sample_rate;
-    let Some((rate_code, bands)) = MP3_RATES.iter().position(|r| *r == rate).and_then(|code| Some((code, BANDS.get(code)?))) else { return Vec::new() };
-    let (bitrate_code, kbps) = MP3_BITRATES.iter().copied().enumerate().find(|(_, rate)| *rate >= kbps).unwrap_or((13, 320));
+    let Some((rate_code, bands)) = MP3_RATES.iter().position(|r| *r == rate).and_then(|code| Some((code, BANDS.get(code)?))) else {
+        return Err(format!("unsupported sample rate {} (must be one of {:?})", rate, MP3_RATES));
+    };
+    let requested_kbps = kbps;
+    let (bitrate_code, kbps) = if requested_kbps == 0 {
+        return Err("kbps must be > 0".into());
+    } else {
+        MP3_BITRATES.iter().copied().enumerate().find(|(_, rate)| *rate >= requested_kbps).unwrap_or((13, 320))
+    };
     let channels = audio.channels.len().clamp(1, 2);
     let side_bytes = if channels == 1 { 17 } else { 32 };
     // Enough frames for the decoder, which runs late, to give every sample back.
@@ -340,7 +372,7 @@ pub fn encode_mp3(audio: &AudioBuffer, kbps: u32) -> Vec<u8> {
         out.append(&mut main.out);
         out.resize(end, 0);
     }
-    out
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -382,7 +414,7 @@ mod tests {
     /// Encodes and decodes: the stream is whole frames of the size the bitrate asks for, and
     /// the decoder gives back the rate, the channels and every sample, late by the delay.
     fn round_trip(source: &AudioBuffer, kbps: u32) -> AudioBuffer {
-        let mp3 = encode_mp3(source, kbps);
+        let mp3 = encode_mp3(source, kbps).unwrap();
         let frames = (source.frames() + MP3_DELAY).div_ceil(1152);
         let (mut at, mut count) = (0, 0);
         while at < mp3.len() {
@@ -471,7 +503,7 @@ mod tests {
         for (channels, kept) in cases {
             let (odd, plain) = (AudioBuffer { sample_rate: RATE, channels }, AudioBuffer { sample_rate: RATE, channels: kept });
             let back = round_trip(&plain, 192);
-            assert!(encode_mp3(&odd, 192) == encode_mp3(&plain, 192) && back.frames() == if plain.frames() == 96 { 2304 } else { 1152 });
+            assert!(encode_mp3(&odd, 192).unwrap() == encode_mp3(&plain, 192).unwrap() && back.frames() == if plain.frames() == 96 { 2304 } else { 1152 });
             assert!(back.peak() <= plain.peak() * 1.2, "{} of {}", back.peak(), plain.peak());
         }
         // Ragged channels, samples beyond full scale and ones that are no numbers: clipped and zeroed.
@@ -485,11 +517,13 @@ mod tests {
     #[test]
     fn other_bitrates_round_up_and_other_sample_rates_give_nothing() {
         let source = sine(RATE);
-        let size = |kbps: u32| encode_mp3(&source, kbps).len();
-        assert_eq!((size(0), size(129), size(191), size(321), size(u32::MAX)), (size(32), size(160), size(192), size(320), size(320)));
+        // kbps=0 returns an error (no valid bitrate >= 1 exists).
+        assert!(encode_mp3(&source, 0).is_err());
+        let size = |kbps: u32| encode_mp3(&source, kbps).unwrap().len();
+        assert_eq!((size(1), size(129), size(191), size(321), size(u32::MAX)), (size(32), size(160), size(192), size(320), size(320)));
         assert!(size(128) < size(192) && size(192) < size(320));
         for rate in [0, 8000, 22050, 44099, 88200, 96000, u32::MAX] {
-            assert!(encode_mp3(&AudioBuffer { sample_rate: rate, ..source.clone() }, 192).is_empty(), "{rate} Hz");
+            assert!(encode_mp3(&AudioBuffer { sample_rate: rate, ..source.clone() }, 192).is_err(), "{rate} Hz");
         }
     }
 

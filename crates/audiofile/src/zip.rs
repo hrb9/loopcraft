@@ -129,6 +129,26 @@ pub fn read(bytes: &[u8]) -> Result<Vec<(String, &[u8])>, Error> {
     Ok(entries)
 }
 
+/// Returns an iterator over entry names in a ZIP archive. Folder entries (ending with `/`) are skipped.
+pub fn entry_names(bytes: &[u8]) -> Result<impl Iterator<Item = String>, Error> {
+    let end = (bytes.len() as u64)
+        .checked_sub(22)
+        .and_then(|last| (0..=last).rev().take(1 << 16).find(|&at| field(bytes, at, 4).is_ok_and(|sig| sig == END)))
+        .ok_or_else(|| Error::Zip("not a ZIP file".into()))?;
+    let (count, mut at) = (field(bytes, end + 10, 2)?, field(bytes, end + 16, 4)?);
+
+    Ok((0..count).filter_map(move |_| {
+        let name_len = field(bytes, at + 28, 2).ok()?;
+        let name = slice(bytes, at + 46, name_len).and_then(|n| std::str::from_utf8(n).ok())?;
+        at += 46 + name_len + field(bytes, at + 30, 2).ok()? + field(bytes, at + 32, 2).ok()?;
+        if name.ends_with('/') {
+            None
+        } else {
+            Some(name.to_string())
+        }
+    }))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

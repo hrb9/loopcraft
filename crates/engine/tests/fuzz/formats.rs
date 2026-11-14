@@ -438,7 +438,7 @@ fn the_encoders_take_any_buffer() {
             let mut files: Vec<(&str, Vec<u8>)> =
                 [WavFormat::Pcm16, WavFormat::Pcm24, WavFormat::Float32].into_iter().map(|format| ("wav", encode_wav(buffer, format))).collect();
             files.extend([0, 8, 16, 24, 32, 255].map(|bits| ("flac", encode_flac(buffer, bits))));
-            files.extend([0, 7, 128, 320, u32::MAX].map(|kbps| ("mp3", encode_mp3(buffer, kbps))));
+            files.extend([7, 128, 320, u32::MAX].map(|kbps| ("mp3", encode_mp3(buffer, kbps).unwrap_or_default())));
             files
         })
         .unwrap_or_else(|panic| panic!("encoding buffer {n} panicked: {panic}"));

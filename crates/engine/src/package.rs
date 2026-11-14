@@ -227,8 +227,8 @@ impl RenderOptions {
             dither(&mut audio, 16);
         }
         Ok(match self.format {
-            Format::Flac => encode_flac(&audio, self.bits),
-            Format::Mp3 => encode_mp3(&audio, self.bitrate),
+            Format::Flac => encode_flac(&audio, u64::from(self.bits)),
+            Format::Mp3 => encode_mp3(&audio, self.bitrate).map_err(Error::Io)?,
             Format::Ogg => encode_ogg(&audio, self.bitrate).map_err(Error::Io)?,
             _ => encode_wav(&audio, WavFormat::from_bits(u64::from(self.bits)).unwrap_or_default()),
         })
