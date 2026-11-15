@@ -116,23 +116,76 @@ pub use craft_mime::transfer::base64 as encode;
 pub fn decode(text: &str) -> Option<Vec<u8>> {
     let digits: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
     let digits = digits.strip_suffix(b"==").or_else(|| digits.strip_suffix(b"=")).unwrap_or(&digits);
-    let mut out = Vec::with_capacity(digits.len() / 4 * 3 + 2);
-    let (mut n, mut bits) = (0u32, 0u32);
-    for d in digits {
-        let v = ALPHABET.iter().position(|a| a == d)? as u32;
-        n = n << 6 | v;
-        bits += 6;
-        if bits >= 8 {
-            bits -= 8;
-            out.push((n >> bits & 0xff) as u8);
-        }
+    // Keep the project format's alphabet/padding acceptance policy: the shared MIME
+    // decoder intentionally skips junk, whereas project state must reject it.
+    if !digits.iter().all(|b| ALPHABET.contains(b)) {
+        return None;
     }
-    Some(out)
+    Some(craft_mime::transfer::base64_decode(digits))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn shared_decoder_preserves_legacy_acceptance() {
+        // Frozen pre-cutover unpacker: this test also covers noncanonical unused bits
+        // and truncated symbols accepted by existing saved plugin state.
+        fn legacy(text: &str) -> Option<Vec<u8>> {
+            let digits: Vec<u8> = text.bytes().filter(|b| !b.is_ascii_whitespace()).collect();
+            let digits = digits.strip_suffix(b"==").or_else(|| digits.strip_suffix(b"=")).unwrap_or(&digits);
+            let mut out = Vec::with_capacity(digits.len() / 4 * 3 + 2);
+            let (mut n, mut bits) = (0u32, 0u32);
+            for d in digits {
+                let v = ALPHABET.iter().position(|a| a == d)? as u32;
+                n = n << 6 | v;
+                bits += 6;
+                if bits >= 8 {
+                    bits -= 8;
+                    out.push((n >> bits & 0xff) as u8);
+                }
+            }
+            Some(out)
+        }
+        for text in [
+            "",
+            "=",
+            "==",
+            "===",
+            "A",
+            "A=",
+            "A==",
+            "AB",
+            "AB=",
+            "AB==",
+            "ABC",
+            "ABC=",
+            "ABC==",
+            "ABCD=",
+            "ABCD==",
+            "A=BC",
+            "AA==AA==",
+            "T W E=\r\n",
+            "T!E=",
+            "-_",
+            "é",
+            "\u{a0}",
+        ] {
+            assert_eq!(decode(text), legacy(text), "{text:?}");
+        }
+        let symbols = b"AB+/= !";
+        for len in 0..=5_u32 {
+            for mut code in 0..symbols.len().pow(len) {
+                let mut text = String::new();
+                for _ in 0..len {
+                    text.push(char::from(symbols[code % symbols.len()]));
+                    code /= symbols.len();
+                }
+                assert_eq!(decode(&text), legacy(&text), "{text:?}");
+            }
+        }
+    }
 
     #[test]
     fn base64_goes_there_and_back_at_every_length() {
