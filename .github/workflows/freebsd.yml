@@ -22,7 +22,7 @@ permissions:
 
 jobs:
   freebsd:
-    name: FreeBSD 14 (build + test)
+    name: FreeBSD 15.1 (build + test)
     runs-on: ubuntu-latest
     timeout-minutes: 300
     steps:
@@ -30,7 +30,7 @@ jobs:
       - name: Build and test in a FreeBSD VM
         uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc # v1
         with:
-          release: "14.3"
+          release: "15.1"
           usesh: true
           cpu: 4
           # The hosted runner has about 7 GB to give: more and the VM never boots.

@@ -280,7 +280,7 @@ jobs:
   freebsd:
     name: FreeBSD x86_64
     needs: version
-    # GitHub has no FreeBSD runners: build in a FreeBSD 14.3 VM, the same image and packages as
+    # GitHub has no FreeBSD runners: build in a FreeBSD 15.1 VM, the same image and packages as
     # .github/workflows/freebsd.yml.
     runs-on: ubuntu-latest
     timeout-minutes: 180
@@ -301,7 +301,7 @@ jobs:
         # vmactions/freebsd-vm v1.5.9, pinned by commit (it runs our build).
         uses: vmactions/freebsd-vm@c46abacb49f09938ca4e1702d15d836285d694cc
         with:
-          release: "14.3"
+          release: "15.1"
           usesh: true
           cpu: 4
           # The hosted runner has about 7 GB to give: more and the VM never boots.
