@@ -1037,7 +1037,8 @@ pub(crate) fn export_midi(s: &mut Session, p: &Value) -> Result<Value> {
         r.warn("more than fifteen melodic channels: some share a MIDI channel (each still has its own track)".into());
     }
     let notes: usize = smf.tracks.iter().map(|t| t.notes.len()).sum();
-    std::fs::write(path, midi::write(&smf)).map_err(|e| Error::Io(format!("{path}: {e}")))?;
+    let bytes = midi::try_write(&smf).map_err(|e| Error::Io(format!("{path}: MIDI encoding failed: {e}")))?;
+    std::fs::write(path, bytes).map_err(|e| Error::Io(format!("{path}: {e}")))?;
     Ok(r.onto(json!({"path": path, "tracks": smf.tracks.len(), "notes": notes, "tempo_changes": smf.tempos.len().saturating_sub(1)})))
 }
 

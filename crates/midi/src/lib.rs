@@ -539,17 +539,22 @@ fn count_mtrk_chunks(data: &[u8]) -> usize {
     count
 }
 
-/// Writes the file. Format 0 is one track that holds everything; any other format is written as
+/// Writes the file, returning an empty buffer on encoding failure. Use [`try_write`]
+/// for production exports so an error cannot silently truncate the destination.
+/// Format 0 is one track that holds everything; any other format is written as
 /// format 1: a track for the tempo map, signatures and markers, then one per [`Track`].
 /// Delegates to craft-midi when the source PPQ is 960 (craft-midi's default); otherwise uses
-/// the legacy writer to preserve the source PPQ.
+/// the source-timed shared writer to preserve the source PPQ.
 pub fn write(smf: &Smf) -> Vec<u8> {
+    try_write(smf).unwrap_or_default()
+}
+
+/// Fallible export path. Call this before opening/truncating a destination file.
+pub fn try_write(smf: &Smf) -> Result<Vec<u8>, craft_midi::MidiError> {
     if u32::from(smf.ppq) == craft_midi::PPQ {
-        let craft_smf = smf_from_craft(smf);
-        write_smf(&craft_smf).unwrap_or_default()
+        write_smf(&smf_from_craft(smf))
     } else {
-        // craft-midi always writes at PPQ 960; use legacy writer to preserve source PPQ.
-        write_legacy(smf)
+        try_write_source_timed(smf, 512 * 1024 * 1024)
     }
 }
 
@@ -558,6 +563,7 @@ pub fn write(smf: &Smf) -> Vec<u8> {
 // (The above delegates to craft-midi; these are kept for reference.)
 // ---------------------------------------------------------------------------
 
+#[cfg(test)]
 fn varlen(out: &mut Vec<u8>, value: u32) {
     let value = value.min(0x0FFF_FFFF);
     for shift in [21, 14, 7] {
@@ -568,6 +574,7 @@ fn varlen(out: &mut Vec<u8>, value: u32) {
     out.push((value & 0x7F) as u8);
 }
 
+#[cfg(test)]
 fn chunk(out: &mut Vec<u8>, id: &[u8; 4], body: &[u8]) {
     out.extend_from_slice(id);
     out.extend_from_slice(&(body.len().min(u32::MAX as usize) as u32).to_be_bytes());
@@ -583,15 +590,12 @@ const NOTE_OFF: u8 = 1;
 const CHANGE: u8 = 2;
 const NOTE_ON: u8 = 3;
 
-fn meta(tick: u32, kind: u8, data: &[u8]) -> Message {
-    let mut bytes = vec![0xFF, kind];
-    varlen(&mut bytes, data.len() as u32);
-    bytes.extend_from_slice(data);
-    (tick, META, bytes)
+fn meta(tick: u32, kind: u8, data: &[u8]) -> Result<Message, craft_midi::MidiError> {
+    Ok((tick, META, craft_midi::encode_meta_event(kind, data)?))
 }
 
 /// The tempo map, the signatures and the markers.
-fn conductor(smf: &Smf) -> Vec<Message> {
+fn conductor(smf: &Smf) -> Result<Vec<Message>, craft_midi::MidiError> {
     let tempo = |t: &Tempo| {
         let bpm = if t.bpm.is_finite() { t.bpm.clamp(1.0, 2000.0) } else { 120.0 };
         meta(t.tick, 0x51, &((60_000_000.0 / bpm).round() as u32).min(0x00FF_FFFF).to_be_bytes()[1..])
@@ -606,10 +610,10 @@ fn conductor(smf: &Smf) -> Vec<Message> {
         .collect()
 }
 
-fn messages(track: &Track) -> Vec<Message> {
-    let mut out = vec![meta(0, 0x03, track.name.as_bytes())];
+fn messages(track: &Track) -> Result<Vec<Message>, craft_midi::MidiError> {
+    let mut out = vec![meta(0, 0x03, track.name.as_bytes())?];
     if !track.instrument.is_empty() {
-        out.push(meta(0, 0x04, track.instrument.as_bytes()));
+        out.push(meta(0, 0x04, track.instrument.as_bytes())?);
     }
     out.extend(track.changes.iter().map(|c| {
         let (status, value) = (c.channel & 0x0F, c.value.clamp(0, 127) as u8);
@@ -628,38 +632,35 @@ fn messages(track: &Track) -> Vec<Message> {
         let (status, key) = (n.channel & 0x0F, n.key & 0x7F);
         [(n.start, NOTE_ON, vec![0x90 | status, key, n.vel.clamp(1, 127)]), (n.start.saturating_add(n.len.max(1)), NOTE_OFF, vec![0x80 | status, key, 0])]
     }));
-    out
+    Ok(out)
 }
 
-fn track_chunk(out: &mut Vec<u8>, mut messages: Vec<Message>) {
-    messages.sort_by_key(|(tick, rank, _)| (*tick, *rank));
-    let (mut body, mut last) = (Vec::new(), 0);
-    for (tick, _, bytes) in messages {
-        varlen(&mut body, tick - last);
-        last = tick;
-        body.extend_from_slice(&bytes);
-    }
-    body.extend_from_slice(&[0x00, 0xFF, 0x2F, 0x00]);
-    chunk(out, b"MTrk", &body);
-}
-
-/// Legacy write: writes the file directly without craft-midi.
+/// Compatibility writer: keeps source ticks and Loop event policy, using shared SMF framing.
+/// Returns an empty buffer if the conservative 512 MiB serialized-output budget is exceeded.
 pub fn write_legacy(smf: &Smf) -> Vec<u8> {
-    let tracks = || smf.tracks.iter().take(u16::MAX as usize - 1);
+    try_write_source_timed(smf, 512 * 1024 * 1024).unwrap_or_default()
+}
+
+/// Preserve Loop's source-tick/event policy while propagating framing failures.
+/// The byte limit is conservative and does not bound caller-owned model memory.
+pub fn try_write_source_timed(smf: &Smf, max_bytes: usize) -> Result<Vec<u8>, craft_midi::MidiError> {
     let single = smf.format == 0;
-    let mut out = Vec::new();
-    let mut header = Vec::new();
-    header.extend_from_slice(&u16::from(!single).to_be_bytes());
-    header.extend_from_slice(&(if single { 1 } else { tracks().count() as u16 + 1 }).to_be_bytes());
-    header.extend_from_slice(&smf.ppq.clamp(1, 0x7FFF).to_be_bytes());
-    chunk(&mut out, b"MThd", &header);
-    if single {
-        track_chunk(&mut out, conductor(smf).into_iter().chain(tracks().flat_map(messages)).collect());
-    } else {
-        track_chunk(&mut out, conductor(smf));
-        tracks().for_each(|track| track_chunk(&mut out, messages(track)));
+    let mut events = vec![conductor(smf)?];
+    for track in smf.tracks.iter().take(u16::MAX as usize - 1) {
+        let track = messages(track)?;
+        if single {
+            if let Some(first) = events.first_mut() {
+                first.extend(track);
+            }
+        } else {
+            events.push(track);
+        }
     }
-    out
+    let events = events
+        .into_iter()
+        .map(|track| track.into_iter().map(|(tick, order, bytes)| craft_midi::TimedEvent { tick: u64::from(tick), order, bytes }).collect())
+        .collect();
+    craft_midi::write_timed_smf(u16::from(!single), smf.ppq.clamp(1, 0x7fff), events, true, max_bytes)
 }
 
 struct Reader<'a> {
@@ -996,6 +997,107 @@ fn division(raw: u16) -> Result<(u16, Option<f64>), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn meta(tick: u32, kind: u8, data: &[u8]) -> Message {
+        let mut bytes = vec![0xFF, kind];
+        varlen(&mut bytes, data.len() as u32);
+        bytes.extend_from_slice(data);
+        (tick, META, bytes)
+    }
+
+    /// The tempo map, the signatures and the markers.
+    fn conductor(smf: &Smf) -> Vec<Message> {
+        let tempo = |t: &Tempo| {
+            let bpm = if t.bpm.is_finite() { t.bpm.clamp(1.0, 2000.0) } else { 120.0 };
+            meta(t.tick, 0x51, &((60_000_000.0 / bpm).round() as u32).min(0x00FF_FFFF).to_be_bytes()[1..])
+        };
+        let time = |t: &TimeSignature| meta(t.tick, 0x58, &[t.beats.max(1), t.unit.clamp(1, 128).ilog2() as u8, 24, 8]);
+        let key = |k: &KeySignature| meta(k.tick, 0x59, &[k.sharps.clamp(-7, 7) as u8, u8::from(k.minor)]);
+        let marker = |m: &Marker| meta(m.tick, 0x06, m.name.as_bytes());
+        (smf.tempos.iter().map(tempo))
+            .chain(smf.time_signatures.iter().map(time))
+            .chain(smf.key_signatures.iter().map(key))
+            .chain(smf.markers.iter().map(marker))
+            .collect()
+    }
+
+    fn messages(track: &Track) -> Vec<Message> {
+        let mut out = vec![meta(0, 0x03, track.name.as_bytes())];
+        if !track.instrument.is_empty() {
+            out.push(meta(0, 0x04, track.instrument.as_bytes()));
+        }
+        out.extend(track.changes.iter().map(|c| {
+            let (status, value) = (c.channel & 0x0F, c.value.clamp(0, 127) as u8);
+            let bytes = match c.what {
+                What::Control(number) => vec![0xB0 | status, number & 0x7F, value],
+                What::Program => vec![0xC0 | status, value],
+                What::Pressure => vec![0xD0 | status, value],
+                What::Bend => {
+                    let wheel = (i32::from(c.value) + 8192).clamp(0, 16383);
+                    vec![0xE0 | status, (wheel & 0x7F) as u8, (wheel >> 7) as u8]
+                }
+            };
+            (c.tick, CHANGE, bytes)
+        }));
+        out.extend(track.notes.iter().flat_map(|n| {
+            let (status, key) = (n.channel & 0x0F, n.key & 0x7F);
+            [(n.start, NOTE_ON, vec![0x90 | status, key, n.vel.clamp(1, 127)]), (n.start.saturating_add(n.len.max(1)), NOTE_OFF, vec![0x80 | status, key, 0])]
+        }));
+        out
+    }
+
+    fn track_chunk(out: &mut Vec<u8>, mut messages: Vec<Message>) {
+        messages.sort_by_key(|(tick, rank, _)| (*tick, *rank));
+        let (mut body, mut last) = (Vec::new(), 0);
+        for (tick, _, bytes) in messages {
+            varlen(&mut body, tick - last);
+            last = tick;
+            body.extend_from_slice(&bytes);
+        }
+        body.extend_from_slice(&[0x00, 0xFF, 0x2F, 0x00]);
+        chunk(out, b"MTrk", &body);
+    }
+
+    /// Legacy write: writes the file directly without craft-midi.
+    fn legacy_writer_oracle(smf: &Smf) -> Vec<u8> {
+        let tracks = || smf.tracks.iter().take(u16::MAX as usize - 1);
+        let single = smf.format == 0;
+        let mut out = Vec::new();
+        let mut header = Vec::new();
+        header.extend_from_slice(&u16::from(!single).to_be_bytes());
+        header.extend_from_slice(&(if single { 1 } else { tracks().count() as u16 + 1 }).to_be_bytes());
+        header.extend_from_slice(&smf.ppq.clamp(1, 0x7FFF).to_be_bytes());
+        chunk(&mut out, b"MThd", &header);
+        if single {
+            track_chunk(&mut out, conductor(smf).into_iter().chain(tracks().flat_map(messages)).collect());
+        } else {
+            track_chunk(&mut out, conductor(smf));
+            tracks().for_each(|track| track_chunk(&mut out, messages(track)));
+        }
+        out
+    }
+
+
+    #[test]
+    fn shared_source_timed_writer_matches_legacy_bytes() {
+        for ppq in [0, 1, 96, 480, 960, 32767, 65535] {
+            for format in [0, 1, 2] {
+                let mut smf = song();
+                smf.ppq = ppq;
+                smf.format = format;
+                smf.tracks[0].instrument = "Acoustic Bass".into();
+                smf.tracks[0].notes.extend([note(20, 100, 60, 90, 0), note(20, 200, 60, 110, 0), note(30, 10, 60, 50, 0)]);
+                smf.tempos.extend([Tempo { tick: 7, bpm: f64::NAN }, Tempo { tick: u32::MAX, bpm: 0.0 }]);
+                smf.markers.push(Marker { tick: 0, name: "Opening".into() });
+                assert_eq!(write_legacy(&smf), legacy_writer_oracle(&smf), "PPQ {ppq}, format {format}");
+            }
+        }
+        assert_eq!(write_legacy(&Smf::default()), legacy_writer_oracle(&Smf::default()));
+    }
+    #[test]
+    fn bounded_export_rejects_small_budget_without_successful_empty_file() {
+        assert!(try_write_source_timed(&song(), 1).is_err());
+    }
 
     fn note(start: u32, len: u32, key: u8, vel: u8, channel: u8) -> Note {
         Note { start, len, key, vel, channel }
