@@ -44,7 +44,7 @@ jobs:
       date: ${{ steps.v.outputs.date }}
       prerelease: ${{ steps.v.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
       - id: v
         name: Resolve version
         run: |
@@ -74,10 +74,10 @@ jobs:
       CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
       CRAFT_FONTS_REQUIRED: "1"
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
       # Optional font build input (craftrules standards/fonts.md): releases embed the craft-fonts
       # faces for other scripts and ship their licences.
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
         with:
           repository: storytold/craft-fonts
           ref: aced4137c022f1f587624d48e81ec77e1914a9cc # bump deliberately
@@ -85,7 +85,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-darwin, x86_64-apple-darwin
-      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: Swatinem/rust-cache@v2
         with:
           key: release-macos-universal
       - name: Apply version override
@@ -103,7 +103,7 @@ jobs:
           APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: packaging/macos/package.sh --arch universal
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7
         with:
           name: release-macos
           path: dist/release/*
@@ -133,10 +133,10 @@ jobs:
       CRAFT_FONTS_DIR: ${{ github.workspace }}/craft-fonts
       CRAFT_FONTS_REQUIRED: "1"
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
       # Optional font build input (craftrules standards/fonts.md): releases embed the craft-fonts
       # faces for other scripts and ship their licences.
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
         with:
           repository: storytold/craft-fonts
           ref: aced4137c022f1f587624d48e81ec77e1914a9cc # bump deliberately
@@ -144,7 +144,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
-      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: Swatinem/rust-cache@v2
         with:
           key: release-windows-${{ matrix.arch }}
       - name: Apply version override
@@ -168,7 +168,7 @@ jobs:
           AZURE_SIGNING_ACCOUNT: ${{ secrets.AZURE_SIGNING_ACCOUNT }}
           AZURE_CERT_PROFILE: ${{ secrets.AZURE_CERT_PROFILE }}
         run: ./packaging/windows/package.ps1 -Arch ${{ matrix.arch }}
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7
         with:
           name: release-windows-${{ matrix.arch }}
           path: dist/release/*
@@ -194,10 +194,10 @@ jobs:
       CRAFT_FONTS_REQUIRED: "1"
       NFPM_VERSION: 2.47.0
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
       # Optional font build input (craftrules standards/fonts.md): releases embed the craft-fonts
       # faces for other scripts and ship their licences.
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
         with:
           repository: storytold/craft-fonts
           ref: aced4137c022f1f587624d48e81ec77e1914a9cc # bump deliberately
@@ -212,7 +212,7 @@ jobs:
             "https://github.com/goreleaser/nfpm/releases/download/v${NFPM_VERSION}/nfpm_${NFPM_VERSION}_${{ matrix.deb }}.deb"
           sudo dpkg -i "$RUNNER_TEMP/nfpm.deb"
       - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: Swatinem/rust-cache@v2
         with:
           key: release-linux-${{ matrix.arch }}
       - name: Apply version override
@@ -233,7 +233,7 @@ jobs:
             "$appimage" --appimage-updateinformation | grep -F 'gh-releases-zsync|'
             test -s "$appimage.zsync"
           done
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7
         with:
           name: release-linux-${{ matrix.arch }}
           path: dist/release/*
@@ -256,8 +256,8 @@ jobs:
       LOOPCRAFT_VERSION: ${{ needs.version.outputs.version }}
       LOOPCRAFT_BUILD_DATE: ${{ needs.version.outputs.date }}
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
           name: release-linux-${{ matrix.arch }}
           path: dist/linux
@@ -271,7 +271,7 @@ jobs:
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
       - name: Build the Flatpak bundle
         run: packaging/linux/flatpak-bundle.sh "dist/linux/loopcraft-$LOOPCRAFT_VERSION-linux-${{ matrix.arch }}.tar.gz"
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7
         with:
           name: release-flatpak-${{ matrix.arch }}
           path: dist/release/*.flatpak
@@ -289,17 +289,17 @@ jobs:
       LOOPCRAFT_VERSION: ${{ needs.version.outputs.version }}
       LOOPCRAFT_BUILD_DATE: ${{ needs.version.outputs.date }}
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
       # Optional font build input (craftrules standards/fonts.md): releases embed the craft-fonts
       # faces for other scripts and ship their licences.
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
         with:
           repository: storytold/craft-fonts
           ref: aced4137c022f1f587624d48e81ec77e1914a9cc # bump deliberately
           path: craft-fonts
       - name: Build and package in a FreeBSD VM (tar.gz)
         # vmactions/freebsd-vm v1.5.9, pinned by commit (it runs our build).
-        uses: vmactions/freebsd-vm@v1.5.9
+        uses: vmactions/freebsd-vm@811efaaac0668df8bfb8308c3ec997b5ab50037b
         with:
           release: "14.3"
           usesh: true
@@ -324,7 +324,7 @@ jobs:
             bash packaging/freebsd/package.sh
             tar -tzf dist/release/loopcraft-*-freebsd-x86_64.tar.gz \
               | grep -E '/bin/loopcraft$|/bin/loopcraft-cli$|/share/applications/ai\.storyteller\.loopcraft\.desktop$|/share/doc/loopcraft/LICENSE-MIT$'
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7
         with:
           name: release-freebsd-x86_64
           path: dist/release/*
@@ -340,11 +340,11 @@ jobs:
       LOOPCRAFT_BUILD_DATE: ${{ needs.version.outputs.date }}
       TRUNK_VERSION: 0.21.14
     steps:
-      - uses: actions/checkout@v4.4.0
+      - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: Swatinem/rust-cache@v2
         with:
           key: release-web
       - name: Install trunk
@@ -357,7 +357,7 @@ jobs:
         run: cargo xtask version "$LOOPCRAFT_VERSION"
       - name: Build and zip
         run: packaging/web/package.sh
-      - uses: actions/upload-artifact@v4.6.2
+      - uses: actions/upload-artifact@v7
         with:
           name: release-web
           path: dist/release/*
@@ -376,7 +376,7 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/download-artifact@v8
         with:
           pattern: release-*
           path: artifacts

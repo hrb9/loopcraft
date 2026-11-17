@@ -8,48 +8,11 @@
 
 use std::collections::VecDeque;
 
-/// MIDI clock: 24 to the quarter note.
-pub const CLOCKS_PER_QUARTER: u32 = 24;
-pub const CLOCK: u8 = 0xF8;
-pub const START: u8 = 0xFA;
-pub const CONTINUE: u8 = 0xFB;
-pub const STOP: u8 = 0xFC;
-pub const SONG_POSITION: u8 = 0xF2;
-pub const QUARTER_FRAME: u8 = 0xF1;
-/// The furthest Song Position Pointer reaches, in sixteenth notes (fourteen bits).
-pub const MAX_POSITION: u16 = 0x3FFF;
-
-/// What a device that leads the time sends.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum SyncMessage {
-    Clock,
-    Start,
-    Continue,
-    Stop,
-    /// Song Position Pointer: sixteenth notes from the start of the song.
-    Position(u16),
-}
-
-impl SyncMessage {
-    /// One complete message as a port delivers it (status byte first); `None` for anything else,
-    /// or a song position cut short.
-    pub fn parse(message: &[u8]) -> Option<SyncMessage> {
-        Some(match *message {
-            [CLOCK, ..] => SyncMessage::Clock,
-            [START, ..] => SyncMessage::Start,
-            [CONTINUE, ..] => SyncMessage::Continue,
-            [STOP, ..] => SyncMessage::Stop,
-            [SONG_POSITION, low, high, ..] if low < 0x80 && high < 0x80 => SyncMessage::Position(u16::from(high) << 7 | u16::from(low)),
-            _ => return None,
-        })
-    }
-}
-
-/// Song Position Pointer at `sixteenths` from the start, the low seven bits first.
-pub fn song_position(sixteenths: u16) -> [u8; 3] {
-    let at = sixteenths.min(MAX_POSITION);
-    [SONG_POSITION, (at & 0x7F) as u8, (at >> 7) as u8]
-}
+// Wire encoding is shared; transport scheduling remains application policy.
+use craft_midi::sync::quarter_frames;
+pub use craft_midi::sync::{
+    CLOCK, CLOCKS_PER_QUARTER, CONTINUE, MAX_POSITION, QUARTER_FRAME, Rate, SONG_POSITION, START, STOP, SyncMessage, full_frame, song_position,
+};
 
 /// The tempo of a clock another device sends, from when each clock arrived.
 #[derive(Clone, Debug, Default)]
@@ -108,77 +71,6 @@ impl Follower {
     }
 }
 
-/// The frame rates time code is sent at (non-drop).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub enum Rate {
-    Fps24,
-    #[default]
-    Fps25,
-    Fps30,
-}
-
-impl Rate {
-    /// 24 and 30 frames a second are themselves; anything else is 25.
-    pub fn of(fps: u8) -> Rate {
-        match fps {
-            24 => Rate::Fps24,
-            30 => Rate::Fps30,
-            _ => Rate::Fps25,
-        }
-    }
-
-    pub fn fps(self) -> u8 {
-        match self {
-            Rate::Fps24 => 24,
-            Rate::Fps25 => 25,
-            Rate::Fps30 => 30,
-        }
-    }
-
-    /// As the hours byte carries it: 0 for 24, 1 for 25, 3 for 30 non-drop.
-    fn code(self) -> u8 {
-        match self {
-            Rate::Fps24 => 0,
-            Rate::Fps25 => 1,
-            Rate::Fps30 => 3,
-        }
-    }
-}
-
-/// Hours, minutes, seconds and frames at `secs`; the hours wrap at a day.
-fn timecode(secs: f64, rate: Rate) -> [u8; 4] {
-    let fps = u64::from(rate.fps());
-    // `as` saturates: before the start, and NaN, is the start. The nudge keeps a frame's own
-    // start in it when the sum lands a hair short.
-    let frames = (secs * fps as f64 + 1e-6) as u64;
-    let s = frames / fps;
-    [(s / 3600 % 24) as u8, (s / 60 % 60) as u8, (s % 60) as u8, (frames % fps) as u8]
-}
-
-/// The full-frame message (a universal real-time system exclusive) that locates to `secs`.
-pub fn full_frame(secs: f64, rate: Rate) -> [u8; 10] {
-    let [h, m, s, f] = timecode(secs, rate);
-    [0xF0, 0x7F, 0x7F, 0x01, 0x01, rate.code() << 5 | h, m, s, f, 0xF7]
-}
-
-/// Quarter frame `piece` (0..8) of `time` (hours, minutes, seconds, frames): eight of them, a
-/// quarter of a frame apart, carry the whole time, the frames' low nibble first.
-fn quarter_frame(time: [u8; 4], rate: Rate, piece: u8) -> [u8; 2] {
-    let [h, m, s, f] = time;
-    let piece = piece & 7;
-    let nibble = match piece {
-        0 => f,
-        1 => f >> 4,
-        2 => s,
-        3 => s >> 4,
-        4 => m,
-        5 => m >> 4,
-        6 => h,
-        _ => h >> 4 | rate.code() << 1,
-    };
-    [QUARTER_FRAME, piece << 4 | nibble & 0x0F]
-}
-
 /// What the sync sends and the transport it follows, as the host sees it now.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Cue {
@@ -201,7 +93,7 @@ struct Quarter {
     /// Seconds after the run's `at` the next piece is due.
     due: f64,
     piece: u8,
-    time: [u8; 4],
+    messages: [[u8; 2]; 8],
     rate: Rate,
 }
 
@@ -353,7 +245,7 @@ impl Master {
             None => run.quarter = None,
             Some(rate) if run.quarter.is_none_or(|q| q.rate != rate) => {
                 out(&full_frame(here / run.rate, rate));
-                run.quarter = Some(Quarter { due: played / run.rate, piece: 0, time: [0; 4], rate });
+                run.quarter = Some(Quarter { due: played / run.rate, piece: 0, messages: [[0; 2]; 8], rate });
             }
             Some(_) => {}
         }
@@ -373,9 +265,11 @@ impl Master {
                 let secs = run.pos(at) / run.rate;
                 let Some(q) = run.quarter.as_mut() else { return };
                 if q.piece == 0 {
-                    q.time = timecode(secs, q.rate);
+                    q.messages = quarter_frames(secs, q.rate);
                 }
-                out(&quarter_frame(q.time, q.rate, q.piece));
+                if let Some(message) = q.messages.get(usize::from(q.piece)) {
+                    out(message);
+                }
                 q.piece = (q.piece + 1) % 8;
                 q.due += 1.0 / (4.0 * f64::from(q.rate.fps()));
             }
@@ -440,10 +334,9 @@ mod tests {
     fn time_code_is_encoded() {
         // 1 h 2 min 3.5 s at 25 frames a second: frame 12.
         assert_eq!(full_frame(3723.5, Rate::Fps25), [0xF0, 0x7F, 0x7F, 0x01, 0x01, 0x20 | 1, 2, 3, 12, 0xF7]);
-        let time = timecode(3723.5, Rate::Fps25);
-        let pieces: Vec<u8> = (0..8).map(|piece| quarter_frame(time, Rate::Fps25, piece)[1]).collect();
+        let pieces: Vec<u8> = quarter_frames(3723.5, Rate::Fps25).into_iter().map(|message| message[1]).collect();
         assert_eq!(pieces, [0x0C, 0x10, 0x23, 0x30, 0x42, 0x50, 0x61, 0x72]);
-        assert_eq!(quarter_frame(timecode(0.0, Rate::Fps30), Rate::Fps30, 7), [QUARTER_FRAME, 0x76], "30 non-drop is rate 3");
+        assert_eq!(quarter_frames(0.0, Rate::Fps30)[7], [QUARTER_FRAME, 0x76], "30 non-drop is rate 3");
         assert_eq!(full_frame(1.0, Rate::Fps24)[5..9], [0, 0, 1, 0], "a frame's own start is in it");
         assert_eq!(full_frame(-1.0, Rate::Fps24)[5..9], [0, 0, 0, 0]);
         assert_eq!(full_frame(f64::NAN, Rate::Fps24)[5..9], [0, 0, 0, 0]);
@@ -563,6 +456,6 @@ mod tests {
         let mut sent = Vec::new();
         master.cue(tc(1920.0, true), 11.0, &mut |m: &[u8]| sent.push(m.to_vec()));
         master.due(11.0, &mut |m: &[u8]| sent.push(m.to_vec()));
-        assert_eq!(sent, [full_frame(10.0, Rate::Fps25).to_vec(), quarter_frame([0, 0, 10, 0], Rate::Fps25, 0).to_vec()]);
+        assert_eq!(sent, [full_frame(10.0, Rate::Fps25).to_vec(), quarter_frames(10.0, Rate::Fps25)[0].to_vec()]);
     }
 }

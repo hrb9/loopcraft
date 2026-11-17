@@ -131,7 +131,7 @@ pub fn seeds() -> Vec<(&'static str, Vec<u8>)> {
         ("tone.wav", encode_wav(&tone(8000, 800), WavFormat::Pcm16)),
         ("tone24.wav", encode_wav(&tone(44100, 300), WavFormat::Pcm24)),
         ("tone.flac", encode_flac(&tone(8000, 800), 16)),
-        ("tone.mp3", encode_mp3(&tone(32000, 2400), 128)),
+        ("tone.mp3", encode_mp3(&tone(32000, 2400), 128).unwrap()),
         ("song.mid", loopcraft_midi::write(&smf)),
         ("demo.loopproj", project),
         ("track.loopmix", state),
