@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 
 mod audio_in;
 mod audio_out;
-#[cfg(not(target_os = "freebsd"))]
+#[cfg(any(test, not(target_os = "freebsd")))]
 mod midi_in;
 #[cfg(not(target_os = "freebsd"))]
 mod midi_out;

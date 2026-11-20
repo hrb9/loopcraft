@@ -5,24 +5,34 @@
 //! it over a channel with the port's name and wakes the window; the app takes them from there on its next frame, so nothing here
 //! touches the project or the renderer.
 
+#[cfg(not(target_os = "freebsd"))]
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver, Sender};
 
 use loopcraft_midi::sync::{CLOCKS_PER_QUARTER, SyncMessage};
-use loopcraft_ui_egui::midi::{MidiEvent, MidiInputHost};
+use loopcraft_ui_egui::midi::MidiEvent;
+#[cfg(not(target_os = "freebsd"))]
+use loopcraft_ui_egui::midi::MidiInputHost;
+#[cfg(not(target_os = "freebsd"))]
 use midir::{Ignore, MidiInput, MidiInputConnection};
 
-pub struct MidirIn {
+struct MidiInbox {
     /// Woken when something arrives: the window may be idle.
     ctx: egui::Context,
     tx: Sender<(Arc<str>, MidiEvent)>,
     rx: Receiver<(Arc<str>, MidiEvent)>,
+}
+
+#[cfg(not(target_os = "freebsd"))]
+pub struct MidirIn {
+    inbox: MidiInbox,
     /// The open ports; dropping a connection closes it.
     open: Vec<MidiInputConnection<()>>,
 }
 
 /// A fresh client: midir gives one away with every connection it makes.
+#[cfg(not(target_os = "freebsd"))]
 fn client() -> Result<MidiInput, String> {
     let mut client = MidiInput::new("LoopCraft").map_err(|e| e.to_string())?;
     // System exclusive and active sensing would only be thrown away again; the clock is followed.
@@ -30,34 +40,47 @@ fn client() -> Result<MidiInput, String> {
     Ok(client)
 }
 
-/// Build the callback registered with midir. Each port owns its wake throttle and name.
-fn port_callback(tx: Sender<(Arc<str>, MidiEvent)>, ctx: egui::Context, port_name: Arc<str>) -> impl FnMut(u64, &[u8], &mut ()) + Send + 'static {
-    let mut clocks = 0;
-    move |micros: u64, message: &[u8], (): &mut ()| {
-        let Some(event) = MidiEvent::parse_at(message, micros) else { return };
-        // The clock comes 24 times a beat, and from some devices all the time: it wakes
-        // the window once a beat, everything else at once.
-        let wake = match event {
-            MidiEvent::Sync { message: SyncMessage::Clock, .. } => {
-                clocks = (clocks + 1) % CLOCKS_PER_QUARTER;
-                clocks == 0
+impl MidiInbox {
+    fn new(ctx: egui::Context) -> Self {
+        let (tx, rx) = mpsc::channel();
+        Self { ctx, tx, rx }
+    }
+
+    /// Build the callback registered with midir. Each port owns its wake throttle and name.
+    fn port_callback(&self, port_name: Arc<str>) -> impl FnMut(u64, &[u8], &mut ()) + Send + 'static + use<> {
+        let (tx, ctx) = (self.tx.clone(), self.ctx.clone());
+        let mut clocks = 0;
+        move |micros: u64, message: &[u8], (): &mut ()| {
+            let Some(event) = MidiEvent::parse_at(message, micros) else { return };
+            // The clock comes 24 times a beat, and from some devices all the time: it wakes
+            // the window once a beat, everything else at once.
+            let wake = match event {
+                MidiEvent::Sync { message: SyncMessage::Clock, .. } => {
+                    clocks = (clocks + 1) % CLOCKS_PER_QUARTER;
+                    clocks == 0
+                }
+                _ => true,
+            };
+            // The receiver is gone once the app is closing: nothing left to do with it.
+            if tx.send((port_name.clone(), event)).is_ok() && wake {
+                ctx.request_repaint();
             }
-            _ => true,
-        };
-        // The receiver is gone once the app is closing: nothing left to do with it.
-        if tx.send((port_name.clone(), event)).is_ok() && wake {
-            ctx.request_repaint();
         }
     }
-}
 
-impl MidirIn {
-    pub fn new(ctx: egui::Context) -> Self {
-        let (tx, rx) = mpsc::channel();
-        MidirIn { ctx, tx, rx, open: Vec::new() }
+    fn poll(&mut self) -> Vec<(Arc<str>, MidiEvent)> {
+        self.rx.try_iter().collect()
     }
 }
 
+#[cfg(not(target_os = "freebsd"))]
+impl MidirIn {
+    pub fn new(ctx: egui::Context) -> Self {
+        MidirIn { inbox: MidiInbox::new(ctx), open: Vec::new() }
+    }
+}
+
+#[cfg(not(target_os = "freebsd"))]
 impl MidiInputHost for MidirIn {
     fn ports(&self) -> Vec<String> {
         client().map(|c| c.ports().iter().filter_map(|port| c.port_name(port).ok()).collect()).unwrap_or_default()
@@ -69,7 +92,7 @@ impl MidiInputHost for MidirIn {
         for name in ports {
             let client = client()?;
             let Some(port) = client.ports().into_iter().find(|port| client.port_name(port).is_ok_and(|n| n == *name)) else { continue };
-            let heard = port_callback(self.tx.clone(), self.ctx.clone(), Arc::from(name.as_str()));
+            let heard = self.inbox.port_callback(Arc::from(name.as_str()));
             match client.connect(&port, "loopcraft-in", heard, ()) {
                 Ok(connection) => self.open.push(connection),
                 Err(e) => failed.push(format!("{name}: {e}")),
@@ -79,7 +102,7 @@ impl MidiInputHost for MidirIn {
     }
 
     fn poll(&mut self) -> Vec<(Arc<str>, MidiEvent)> {
-        self.rx.try_iter().collect()
+        self.inbox.poll()
     }
 }
 
@@ -91,15 +114,14 @@ mod tests {
 
     #[test]
     fn native_port_callback_delivers_channel_voice_events() {
-        let ctx = egui::Context::default();
-        let mut input = MidirIn::new(ctx.clone());
+        let mut input = MidiInbox::new(egui::Context::default());
         let keyboard: Arc<str> = Arc::from("Keyboard");
         let pads: Arc<str> = Arc::from("Pads");
-        let mut keys_in = port_callback(input.tx.clone(), ctx.clone(), keyboard.clone());
-        let mut pads_in = port_callback(input.tx.clone(), ctx, pads.clone());
+        let mut keys_in = input.port_callback(keyboard.clone());
+        let mut pads_in = input.port_callback(pads.clone());
 
         // These are the closures passed to midir, driven with complete port messages instead
-        // of opening a platform device. Poll through the same host interface the app uses.
+        // of opening a platform device. Poll the same queue used by the native host.
         keys_in(100, &[0x92, 60, 100], &mut ());
         pads_in(110, &[0xA5, 42, 64], &mut ());
         keys_in(120, &[0xD2, 32], &mut ());
