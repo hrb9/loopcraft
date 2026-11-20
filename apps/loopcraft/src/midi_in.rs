@@ -30,6 +30,27 @@ fn client() -> Result<MidiInput, String> {
     Ok(client)
 }
 
+/// Build the callback registered with midir. Each port owns its wake throttle and name.
+fn port_callback(tx: Sender<(Arc<str>, MidiEvent)>, ctx: egui::Context, port_name: Arc<str>) -> impl FnMut(u64, &[u8], &mut ()) + Send + 'static {
+    let mut clocks = 0;
+    move |micros: u64, message: &[u8], (): &mut ()| {
+        let Some(event) = MidiEvent::parse_at(message, micros) else { return };
+        // The clock comes 24 times a beat, and from some devices all the time: it wakes
+        // the window once a beat, everything else at once.
+        let wake = match event {
+            MidiEvent::Sync { message: SyncMessage::Clock, .. } => {
+                clocks = (clocks + 1) % CLOCKS_PER_QUARTER;
+                clocks == 0
+            }
+            _ => true,
+        };
+        // The receiver is gone once the app is closing: nothing left to do with it.
+        if tx.send((port_name.clone(), event)).is_ok() && wake {
+            ctx.request_repaint();
+        }
+    }
+}
+
 impl MidirIn {
     pub fn new(ctx: egui::Context) -> Self {
         let (tx, rx) = mpsc::channel();
@@ -48,24 +69,7 @@ impl MidiInputHost for MidirIn {
         for name in ports {
             let client = client()?;
             let Some(port) = client.ports().into_iter().find(|port| client.port_name(port).is_ok_and(|n| n == *name)) else { continue };
-            let (tx, ctx, port_name) = (self.tx.clone(), self.ctx.clone(), Arc::<str>::from(name.as_str()));
-            let mut clocks = 0;
-            let heard = move |micros: u64, message: &[u8], (): &mut ()| {
-                let Some(event) = MidiEvent::parse_at(message, micros) else { return };
-                // The clock comes 24 times a beat, and from some devices all the time: it wakes
-                // the window once a beat, everything else at once.
-                let wake = match event {
-                    MidiEvent::Sync { message: SyncMessage::Clock, .. } => {
-                        clocks = (clocks + 1) % CLOCKS_PER_QUARTER;
-                        clocks == 0
-                    }
-                    _ => true,
-                };
-                // The receiver is gone once the app is closing: nothing left to do with it.
-                if tx.send((port_name.clone(), event)).is_ok() && wake {
-                    ctx.request_repaint();
-                }
-            };
+            let heard = port_callback(self.tx.clone(), self.ctx.clone(), Arc::from(name.as_str()));
             match client.connect(&port, "loopcraft-in", heard, ()) {
                 Ok(connection) => self.open.push(connection),
                 Err(e) => failed.push(format!("{name}: {e}")),
@@ -76,5 +80,43 @@ impl MidiInputHost for MidirIn {
 
     fn poll(&mut self) -> Vec<(Arc<str>, MidiEvent)> {
         self.rx.try_iter().collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use loopcraft_project::PITCH_BEND;
+    use loopcraft_ui_egui::midi::{MidiControl, MidiNote};
+
+    #[test]
+    fn native_port_callback_delivers_channel_voice_events() {
+        let ctx = egui::Context::default();
+        let mut input = MidirIn::new(ctx.clone());
+        let keyboard: Arc<str> = Arc::from("Keyboard");
+        let pads: Arc<str> = Arc::from("Pads");
+        let mut keys_in = port_callback(input.tx.clone(), ctx.clone(), keyboard.clone());
+        let mut pads_in = port_callback(input.tx.clone(), ctx, pads.clone());
+
+        // These are the closures passed to midir, driven with complete port messages instead
+        // of opening a platform device. Poll through the same host interface the app uses.
+        keys_in(100, &[0x92, 60, 100], &mut ());
+        pads_in(110, &[0xA5, 42, 64], &mut ());
+        keys_in(120, &[0xD2, 32], &mut ());
+        keys_in(130, &[0xE2, 0x23, 0x41], &mut ());
+        pads_in(140, &[0xC5, 7], &mut ()); // Program changes are not delivered.
+        keys_in(150, &[0x82, 60, 55], &mut ());
+
+        assert_eq!(
+            input.poll(),
+            [
+                (keyboard.clone(), MidiEvent::Note(MidiNote { channel: 2, key: 60, vel: 100 })),
+                (pads, MidiEvent::Pressure { channel: 5, key: Some(42), value: 64.0 / 127.0 }),
+                (keyboard.clone(), MidiEvent::Pressure { channel: 2, key: None, value: 32.0 / 127.0 }),
+                (keyboard.clone(), MidiEvent::Control(MidiControl { channel: 2, cc: PITCH_BEND, value: 8355.0 / 16383.0 })),
+                (keyboard, MidiEvent::Note(MidiNote { channel: 2, key: 60, vel: 0 })),
+            ]
+        );
+        assert!(input.poll().is_empty());
     }
 }
