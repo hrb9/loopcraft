@@ -42,6 +42,7 @@ pub(crate) fn data_dir() -> Option<PathBuf> {
         .with(|data| data.clone())
         // A test never touches the real user folder, nor another test's.
         .or_else(scope::folder)
+        .or_else(|| var("LOOPCRAFT_DATA_DIR"))
         .or_else(|| var("LOCALAPPDATA").map(|d| d.join("LoopCraft")))
         .or_else(|| var("XDG_DATA_HOME").map(|d| d.join("loopcraft")))
         .or_else(|| {

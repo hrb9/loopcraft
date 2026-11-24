@@ -69,4 +69,8 @@ integrate() {
 }
 
 integrate
+if [ "$DESK_ID" != "ai.storyteller.loopcraft" ]; then
+  : "${LOOPCRAFT_DATA_DIR:=${XDG_DATA_HOME:-$HOME/.local/share}/loopcraft-nightly}"
+  export LOOPCRAFT_DATA_DIR
+fi
 exec "$APPDIR/usr/bin/loopcraft" "$@"

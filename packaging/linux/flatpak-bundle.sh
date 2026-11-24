@@ -61,6 +61,8 @@ if [[ "$FLATPAK_ID" != "$APP_ID" ]]; then
   cat >"$WORK/stage/bin/loopcraft" <<'WRAPPER'
 #!/bin/sh
 set -eu
+: "${LOOPCRAFT_DATA_DIR:=${XDG_DATA_HOME:-$HOME/.local/share}/loopcraft-nightly}"
+export LOOPCRAFT_DATA_DIR
 exec /app/libexec/loopcraft "$@"
 WRAPPER
   chmod 755 "$WORK/stage/bin/loopcraft"
