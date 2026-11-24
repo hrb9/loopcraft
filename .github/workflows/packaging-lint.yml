@@ -32,7 +32,9 @@ jobs:
             | tar -xz -C "$RUNNER_TEMP" actionlint
       - name: actionlint
         run: |
-          "$RUNNER_TEMP/actionlint" -color
+          # actionlint 1.7.12 does not yet recognize GitHub Actions' concurrency.queue key;
+          # nightly-release-tests.py validates the concurrency block in nightly-sign.yml.
+          "$RUNNER_TEMP/actionlint" -color -ignore 'unexpected key "queue" for "concurrency" section'
       - name: shellcheck
         run: shellcheck packaging/*.sh packaging/*/*.sh packaging/linux/AppRun
       - name: AppImage AppRun desktop integration
