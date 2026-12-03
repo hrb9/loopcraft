@@ -379,6 +379,7 @@ impl IBStreamTrait for Stream {
 
     unsafe fn seek(&self, pos: int64, mode: int32, result: *mut int64) -> tresult {
         let len = self.bytes.borrow().len() as int64;
+        #[allow(clippy::unnecessary_cast)] // C enum is u32 on Unix, i32 on Windows MSVC.
         let base = match mode as u32 {
             m if m == IBStream_::IStreamSeekMode_::kIBSeekSet as u32 => 0,
             m if m == IBStream_::IStreamSeekMode_::kIBSeekCur as u32 => self.at.get() as int64,
