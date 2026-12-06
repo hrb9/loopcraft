@@ -477,6 +477,54 @@ fn visual_rtl_preserves_ltr_tokens_brackets_and_keeps_logical_helpers_clean() {
     let latin_parens = visual_rtl("שמירה (Ctrl+S)");
     assert!(!latin_parens.chars().any(is_bidi_control));
     assert!(latin_parens.contains("Ctrl+S"));
+
+    // Latin-first paths and URLs keep LTR paragraph order instead of reversing segments.
+    assert_eq!(visual_rtl("/Users/demo/שיר.loopproj"), "/Users/demo/ריש.loopproj");
+    assert_eq!(visual_rtl("https://example.com/עברית"), "https://example.com/תירבע");
+
+    // Mixed Hebrew -> Latin -> Hebrew keeps the middle Latin run in LTR order (byte-indexed levels).
+    assert_eq!(visual_rtl("שלום World עברית"), "תירבע World םולש");
+
+    // Combining marks (niqqud) and ZWJ emoji clusters stay attached to their base characters.
+    assert_eq!(visual_rtl("\u{05E9}\u{05C1}\u{05B8}\u{05DC}\u{05D5}\u{05B9}\u{05DD}"), "\u{05DD}\u{05D5}\u{05B9}\u{05DC}\u{05E9}\u{05C1}\u{05B8}");
+    assert_eq!(visual_rtl("שיר 👨‍👩‍👧 שלום"), "םולש 👨‍👩‍👧 ריש");
+}
+
+#[test]
+fn rtl_menu_row_preserves_rich_layout_job_without_double_reordering() {
+    let _guard = with_hebrew();
+    let ctx = egui::Context::default();
+    crate::theme::install_fonts(&ctx);
+    let mut job = egui::text::LayoutJob::default();
+    let primary = crate::theme::TEXT();
+    let dim = crate::theme::TEXT_DIM();
+    job.append(&display("שיר"), 0.0, egui::TextFormat { font_id: crate::theme::font(13.0), color: primary, ..Default::default() });
+    job.append(&display("לא קיים עוד"), 12.0, egui::TextFormat { font_id: crate::theme::font(13.0), color: dim, ..Default::default() });
+    let mut painted_galley_texts = Vec::new();
+    let mut out = ctx.run_ui(
+        egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(600.0, 200.0))), ..Default::default() },
+        |ui| {
+            let _ = crate::widgets::menu_row(ui, crate::widgets::MenuRow::new(job.clone()), egui::Sense::click());
+        },
+    );
+    out.textures_delta.clear();
+    for clipped in out.shapes {
+        if let egui::epaint::Shape::Text(t) = clipped.shape {
+            painted_galley_texts.push((
+                t.galley.job.sections.len(),
+                t.galley.job.text.clone(),
+                t.galley.job.sections.iter().map(|s| (s.leading_space, s.format.color)).collect::<Vec<_>>(),
+            ));
+        }
+    }
+    assert!(
+        painted_galley_texts.iter().any(|(secs, text, meta)| *secs == 2
+            && text == "רישדוע םייק אל"
+            && meta[1].0 == 12.0
+            && meta[0].1 == primary
+            && meta[1].1 == dim),
+        "expected LayoutJob sections, spacing, and colors preserved without double-reordering, got: {painted_galley_texts:?}"
+    );
 }
 
 #[test]

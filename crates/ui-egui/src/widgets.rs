@@ -244,10 +244,31 @@ pub const MENU_ARROW_X: f32 = 11.0;
 pub fn menu_row(ui: &mut Ui, row: MenuRow<'_>, sense: Sense) -> Response {
     let rtl = crate::i18n::is_rtl();
     let logical_text = row.label.text().to_string();
-    let label = if rtl {
-        egui::WidgetText::from(crate::i18n::display(&logical_text).into_owned()).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, font(t::BODY))
-    } else {
+    let label = if !rtl {
         row.label.into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, font(t::BODY))
+    } else {
+        match row.label {
+            // LayoutJob/Galley callers (such as recent_menu) already style sections and apply i18n::display.
+            egui::WidgetText::LayoutJob(_) | egui::WidgetText::Galley(_) => {
+                row.label.into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, font(t::BODY))
+            }
+            egui::WidgetText::RichText(_) => {
+                let mut job = std::sync::Arc::unwrap_or_clone(row.label.into_layout_job(
+                    ui.style(),
+                    egui::FontSelection::FontId(font(t::BODY)),
+                    ui.layout().vertical_align(),
+                ));
+                if job.sections.len() == 1 {
+                    let shown = crate::i18n::display(&job.text).into_owned();
+                    job.sections[0].byte_range = egui::text::ByteIndex(0)..egui::text::ByteIndex(shown.len());
+                    job.text = shown;
+                }
+                ui.painter().layout_job(job)
+            }
+            egui::WidgetText::Text(text) => {
+                egui::WidgetText::from(crate::i18n::display(&text).into_owned()).into_galley(ui, Some(egui::TextWrapMode::Extend), f32::INFINITY, font(t::BODY))
+            }
+        }
     };
     let shortcut = (!row.shortcut.is_empty()).then(|| {
         let mut job = egui::text::LayoutJob::default();

@@ -29,6 +29,7 @@ craft-window = { workspace = true }
 craft-fonts-build = { workspace = true }
 craft-i18n = { workspace = true }
 unicode-bidi = { workspace = true }
+unicode-segmentation = { workspace = true }
 
 [build-dependencies]
 craft-fonts-build = { workspace = true }

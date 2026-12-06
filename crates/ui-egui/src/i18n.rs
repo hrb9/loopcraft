@@ -10,7 +10,8 @@ use std::cell::Cell;
 use std::sync::LazyLock;
 
 use craft_i18n::{Direction, I18n, Lang};
-use unicode_bidi::{BidiInfo, Level};
+use unicode_bidi::BidiInfo;
+use unicode_segmentation::UnicodeSegmentation;
 
 pub const SYSTEM: &str = "auto";
 
@@ -288,19 +289,25 @@ fn visual_rtl_line(line: &str) -> String {
         return String::new();
     }
     let prepared = isolate_ltr_tokens(line);
-    let bidi = BidiInfo::new(prepared.as_ref(), Some(Level::rtl()));
+    let bidi = BidiInfo::new(prepared.as_ref(), None);
     let Some(para) = bidi.paragraphs.first() else {
         return strip_bidi_controls(line).into_owned();
     };
     let (levels, runs) = bidi.visual_runs(para, para.range.clone());
     let mut out = String::with_capacity(line.len());
     for run in runs {
-        let rtl_run = levels.get(run.start).is_some_and(Level::is_rtl);
+        let rtl_run = levels.get(run.start).is_some_and(|level| level.is_rtl());
         if let Some(slice) = prepared.get(run) {
             if rtl_run {
-                for ch in slice.chars().rev() {
-                    if !is_bidi_control(ch) {
-                        out.push(mirror_bracket(ch));
+                for grapheme in slice.graphemes(true).rev() {
+                    let mut chars = grapheme.chars().filter(|ch| !is_bidi_control(*ch)).peekable();
+                    if let Some(first) = chars.next() {
+                        if chars.peek().is_none() {
+                            out.push(mirror_bracket(first));
+                        } else {
+                            out.push(first);
+                            out.extend(chars);
+                        }
                     }
                 }
             } else {

@@ -2420,6 +2420,7 @@ dependencies = [
  "loopcraft-project",
  "serde_json",
  "unicode-bidi",
+ "unicode-segmentation",
 ]
 
 [[package]]
