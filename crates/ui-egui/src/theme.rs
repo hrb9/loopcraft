@@ -172,6 +172,11 @@ const UI_FONT: &[u8] = include_bytes!("../../../assets/fonts/RobotoCondensed-Var
 /// The shared craft-fonts faces for other scripts; empty unless built with `CRAFT_FONTS_DIR` (build.rs).
 static CRAFT_FONTS: &[EmbeddedFace] = include!(concat!(env!("OUT_DIR"), "/craft_fonts.rs"));
 
+/// Whether the embedded `CRAFT_FONTS` table includes a Hebrew interface face.
+pub fn has_embedded_hebrew_font() -> bool {
+    CRAFT_FONTS.iter().any(|face| face.name().to_ascii_lowercase().contains("hebrew"))
+}
+
 /// Two weights of the same narrow family: regular for labels, lists, menus and buttons, medium
 /// for headers and displays. Dense panels need narrow letters.
 pub fn install_fonts(ctx: &egui::Context) {

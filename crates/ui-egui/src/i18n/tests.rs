@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use egui::accesskit::Role;
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use loopcraft_dsp::edit::CURVES;
 use loopcraft_engine::audioedit::{EDITS, PROCESSES};
 use loopcraft_engine::pianoroll::{CHORDS, SCALES};
@@ -18,19 +18,29 @@ use crate::rig::Rig;
 
 const HE_TSV: &str = include_str!("he.tsv");
 
-struct LangGuard(Lang);
+static I18N_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+struct LangGuard {
+    prev: Lang,
+    _lock: std::sync::MutexGuard<'static, ()>,
+}
 
 impl Drop for LangGuard {
     fn drop(&mut self) {
-        set_current(self.0);
+        set_current(self.prev);
     }
 }
 
+fn lock_i18n() -> LangGuard {
+    let lock = I18N_LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    LangGuard { prev: current(), _lock: lock }
+}
+
 fn with_hebrew() -> LangGuard {
-    let prev = current();
+    let guard = lock_i18n();
     let he = hebrew().expect("hebrew locale offered");
     set_current(he);
-    LangGuard(prev)
+    guard
 }
 
 fn crate_root() -> PathBuf {
@@ -276,7 +286,7 @@ fn all_ui_strings_and_static_tables_covered_with_zero_dead_keys() {
             continue;
         }
         let text = std::fs::read_to_string(&path).expect("read source");
-        let non_test = text.split("#[cfg(test)]").next().unwrap_or(&text);
+        let non_test = text.split("\n#[cfg(test)]\nmod tests {").next().unwrap_or(&text);
         scan_ui_calls(non_test, &mut expected_regular, &mut expected_plurals);
     }
 
@@ -479,15 +489,15 @@ fn visual_rtl_preserves_ltr_tokens_brackets_and_keeps_logical_helpers_clean() {
     assert!(latin_parens.contains("Ctrl+S"));
 
     // Latin-first paths and URLs keep LTR paragraph order instead of reversing segments.
-    assert_eq!(visual_rtl("/Users/demo/שיר.loopproj"), "/Users/demo/ריש.loopproj");
-    assert_eq!(visual_rtl("https://example.com/עברית"), "https://example.com/תירבע");
+    assert_eq!(visual_rtl("/Users/demo/שיר.loopproj"), "/Users/demo/שיר.loopproj");
+    assert_eq!(visual_rtl("https://example.com/עברית"), "https://example.com/עברית");
 
-    // Mixed Hebrew -> Latin -> Hebrew keeps the middle Latin run in LTR order (byte-indexed levels).
-    assert_eq!(visual_rtl("שלום World עברית"), "תירבע World םולש");
+    // Mixed Hebrew -> Latin -> Hebrew keeps contiguous Hebrew runs in logical order for harfrust while mirroring run order.
+    assert_eq!(visual_rtl("שלום World עברית"), "עברית World שלום");
 
     // Combining marks (niqqud) and ZWJ emoji clusters stay attached to their base characters.
-    assert_eq!(visual_rtl("\u{05E9}\u{05C1}\u{05B8}\u{05DC}\u{05D5}\u{05B9}\u{05DD}"), "\u{05DD}\u{05D5}\u{05B9}\u{05DC}\u{05E9}\u{05C1}\u{05B8}");
-    assert_eq!(visual_rtl("שיר 👨‍👩‍👧 שלום"), "םולש 👨‍👩‍👧 ריש");
+    assert_eq!(visual_rtl("\u{05E9}\u{05C1}\u{05B8}\u{05DC}\u{05D5}\u{05B9}\u{05DD}"), "\u{05E9}\u{05C1}\u{05B8}\u{05DC}\u{05D5}\u{05B9}\u{05DD}");
+    assert_eq!(visual_rtl("שיר 👨‍👩‍👧 שלום"), "שלום 👨‍👩‍👧 שיר");
 }
 
 #[test]
@@ -498,8 +508,8 @@ fn rtl_menu_row_preserves_rich_layout_job_without_double_reordering() {
     let mut job = egui::text::LayoutJob::default();
     let primary = crate::theme::TEXT();
     let dim = crate::theme::TEXT_DIM();
-    job.append(&display("שיר"), 0.0, egui::TextFormat { font_id: crate::theme::font(13.0), color: primary, ..Default::default() });
-    job.append(&display("לא קיים עוד"), 12.0, egui::TextFormat { font_id: crate::theme::font(13.0), color: dim, ..Default::default() });
+    job.append(&display("לא קיים עוד"), 0.0, egui::TextFormat { font_id: crate::theme::font(13.0), color: dim, ..Default::default() });
+    job.append(&display("שיר"), 12.0, egui::TextFormat { font_id: crate::theme::font(13.0), color: primary, ..Default::default() });
     let mut painted_galley_texts = Vec::new();
     let mut out = ctx.run_ui(
         egui::RawInput { screen_rect: Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(600.0, 200.0))), ..Default::default() },
@@ -519,16 +529,17 @@ fn rtl_menu_row_preserves_rich_layout_job_without_double_reordering() {
     }
     assert!(
         painted_galley_texts.iter().any(|(secs, text, meta)| *secs == 2
-            && text == "רישדוע םייק אל"
+            && text == "עוד קיים לאשיר"
             && meta[1].0 == 12.0
-            && meta[0].1 == primary
-            && meta[1].1 == dim),
+            && meta[0].1 == dim
+            && meta[1].1 == primary),
         "expected LayoutJob sections, spacing, and colors preserved without double-reordering, got: {painted_galley_texts:?}"
     );
 }
 
 #[test]
-fn default_ui_font_covers_hebrew_glyphs() {
+fn default_ui_font_covers_hebrew_glyphs_and_shapes_rtl_without_double_reversal() {
+    let _guard = with_hebrew();
     let ctx = egui::Context::default();
     crate::theme::install_fonts(&ctx);
     let mut out = ctx.run_ui(egui::RawInput::default(), |_| {});
@@ -539,11 +550,71 @@ fn default_ui_font_covers_hebrew_glyphs() {
             let width = fonts.glyph_width(&font_id, ch);
             assert!(width > 0.0, "missing Hebrew glyph width for {ch:?}");
         }
+        let mut painted_chars = |sample: &str| -> String {
+            let galley = fonts.layout_no_wrap(visual_rtl(sample), font_id.clone(), crate::theme::TEXT());
+            let mut glyphs: Vec<_> = galley.rows.iter().flat_map(|r| r.glyphs.iter()).filter(|g| !g.uv_rect.is_nothing() || g.advance_width > 0.0).collect();
+            glyphs.sort_by(|a, b| a.pos.x.total_cmp(&b.pos.x));
+            glyphs.into_iter().map(|g| g.chr).collect()
+        };
+        assert_eq!(painted_chars("שמירה"), "הרימש");
+        assert_eq!(painted_chars("שמירת פרויקט"), "טקיורפ תרימש");
+        assert_eq!(painted_chars("ייצוא MP3"), "MP3 אוציי");
     });
 }
 
 #[test]
+fn rtl_singleline_edit_maps_left_edge_click_to_logical_end() {
+    let _guard = with_hebrew();
+    let ctx = egui::Context::default();
+    crate::theme::install_fonts(&ctx);
+    let mut value = String::from("שלום");
+    let mut edit_rect = egui::Rect::NOTHING;
+    let frame = |ctx: &egui::Context, raw: egui::RawInput, val: &mut String, rect: &mut egui::Rect| {
+        let mut out = ctx.run_ui(raw, |ui| {
+            let resp = singleline_edit(
+                ui,
+                val,
+                SingleLineEdit { id: Some(egui::Id::new("rtl_test_edit")), desired_width: 200.0, horizontal_align: egui::Align::Max, ..Default::default() },
+            );
+            *rect = resp.rect;
+        });
+        out.textures_delta.clear();
+    };
+    let screen = Some(egui::Rect::from_min_size(egui::pos2(0.0, 0.0), egui::vec2(400.0, 200.0)));
+    frame(&ctx, egui::RawInput { screen_rect: screen, ..Default::default() }, &mut value, &mut edit_rect);
+    let left_edge = egui::pos2(edit_rect.left() + 4.0, edit_rect.center().y);
+    frame(
+        &ctx,
+        egui::RawInput {
+            screen_rect: screen,
+            events: vec![
+                egui::Event::PointerMoved(left_edge),
+                egui::Event::PointerButton { pos: left_edge, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE },
+            ],
+            ..Default::default()
+        },
+        &mut value,
+        &mut edit_rect,
+    );
+    frame(
+        &ctx,
+        egui::RawInput {
+            screen_rect: screen,
+            events: vec![
+                egui::Event::PointerButton { pos: left_edge, button: egui::PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::NONE },
+                egui::Event::Key { key: egui::Key::Backspace, physical_key: None, pressed: true, repeat: false, modifiers: egui::Modifiers::NONE },
+            ],
+            ..Default::default()
+        },
+        &mut value,
+        &mut edit_rect,
+    );
+    assert_eq!(value, "שלו", "clicking the visual left edge of RTL text should place caret at logical end");
+}
+
+#[test]
 fn rtl_accesskit_logical_labels_and_mirrored_layout() {
+    let _guard = lock_i18n();
     let mut session = Session::default();
     session.view.settings = Some(prefs::Tab::General);
     let mut rig = Rig::with(session, 0.25);
@@ -553,14 +624,52 @@ fn rtl_accesskit_logical_labels_and_mirrored_layout() {
     // Window stays open and language control + Reset use logical Hebrew labels in AccessKit.
     let _reset = rig.h.get_by_role_and_label(Role::Button, "שחזור ברירות מחדל");
 
-    // Verify RTL mirroring on settings tabs: first tab (Audio) should sit to the right of last tab (Keyboard).
+    // Verify RTL mirroring on settings tabs: first tab (Audio) sits to the right of last tab (Keyboard).
     let tab0 = rig.rect("settings.tab.audio");
     let tab4 = rig.rect("settings.tab.keyboard");
     assert!(tab0.left() > tab4.left(), "expected settings tabs right-to-left in Hebrew: tab0={tab0:?}, tab4={tab4:?}");
 
-    // Ensure process-wide language preference resets back to auto for sibling tests.
+    // Top-level menu buttons expose logical labels, and File sits to the right of Edit.
+    let _file_menu = rig.h.get_by_role_and_label(Role::Button, "קובץ");
+    assert!(rig.rect("menu.file").left() > rig.rect("menu.edit").left(), "expected File menu to the right of Edit in RTL");
+
+    // Transport capsule keeps Play/Stop/Record LTR left-to-right order in Hebrew.
+    assert!(rig.rect("transport.mode").left() < rig.rect("transport.play").left());
+    assert!(rig.rect("transport.play").left() < rig.rect("transport.stop").left());
+    assert!(rig.rect("transport.stop").left() < rig.rect("transport.record").left());
+
+    // Open File -> Recent submenu via keyboard: F10 focuses File, ArrowLeft/Right follow visual RTL bar,
+    // ArrowDown enters File, and ArrowLeft / ArrowRight enter & exit the RTL submenu (opened to the left).
+    rig.key("F10");
+    rig.frames(2);
+    rig.key("ArrowLeft");
+    rig.frames(2);
+    assert_eq!(rig.h.get_by(|n| n.is_focused()).accesskit_node().label().as_deref(), Some("עריכה"));
+    rig.key("ArrowRight");
+    rig.frames(2);
+    assert_eq!(rig.h.get_by(|n| n.is_focused()).accesskit_node().label().as_deref(), Some("קובץ"));
+    rig.key("ArrowDown");
+    rig.frames(4);
+    for _ in 0..8 {
+        if rig.h.get_by(|n| n.is_focused()).accesskit_node().label().as_deref() == Some("אחרונים") {
+            break;
+        }
+        rig.key("ArrowDown");
+        rig.frames(2);
+    }
+    assert_eq!(rig.h.get_by(|n| n.is_focused()).accesskit_node().label().as_deref(), Some("אחרונים"));
+    rig.key("ArrowLeft");
+    rig.frames(4);
+    let recent_row = rig.rect("menu.file.sub.recent");
+    let clear_recent = rig.rect("menu.file.recent.clear");
+    assert!(clear_recent.right() < recent_row.right(), "expected RTL submenu to open left of its parent entry");
+    rig.key("ArrowRight");
+    rig.frames(3);
+    assert!(!rig.has("menu.file.recent.clear"), "expected ArrowRight to close RTL submenu");
+
+    // Non-persistent "auto" resets runtime language back to default English.
     rig.run("options.set", serde_json::json!({"language": "auto"}));
-    set_current(Lang::EN);
+    assert_eq!(current(), Lang::EN);
 }
 
 #[test]
@@ -577,20 +686,23 @@ fn ui_sources_route_widgets_through_i18n_and_shared_wrappers() {
             continue;
         }
         let text = std::fs::read_to_string(&path).expect("read source");
-        let non_test = text.split("#[cfg(test)]").next().unwrap_or(&text);
-        for (idx, line) in non_test.lines().enumerate() {
+        let non_test = text.split("\n#[cfg(test)]\nmod tests {").next().unwrap_or(&text);
+        let lines: Vec<&str> = non_test.lines().collect();
+        for (idx, line) in lines.iter().enumerate() {
             let trimmed = line.trim();
             if trimmed.starts_with("//") {
                 continue;
             }
-            for bare in ["ui.button(", "egui::Button::new("] {
+            for bare in ["ui.button(", "egui::Button::new(", "egui::TextEdit::singleline("] {
                 assert!(!trimmed.contains(bare), "{name}:{} uses bare {bare}: {trimmed}", idx + 1);
             }
             if trimmed.contains("ui.label(") {
-                assert!(trimmed.contains("i18n::display"), "{name}:{} uses ui.label without i18n::display: {trimmed}", idx + 1);
+                let stmt: String = lines.get(idx..lines.len().min(idx + 6)).unwrap_or(&[]).join(" ");
+                assert!(stmt.contains("i18n::display"), "{name}:{} uses ui.label without i18n::display: {trimmed}", idx + 1);
             }
             if trimmed.contains("egui::Window::new(") {
-                assert!(trimmed.contains("i18n::display"), "{name}:{} uses Window::new without i18n::display: {trimmed}", idx + 1);
+                let stmt: String = lines.get(idx..lines.len().min(idx + 6)).unwrap_or(&[]).join(" ");
+                assert!(stmt.contains("i18n::display"), "{name}:{} uses Window::new without i18n::display: {trimmed}", idx + 1);
             }
         }
     }

@@ -17,6 +17,7 @@ mod autocurve;
 mod autoedit;
 mod browser;
 mod composer;
+mod contributors;
 mod control;
 mod controllers;
 mod export;
@@ -188,6 +189,36 @@ pub trait AudioSettingsHost {
     /// How late what is played is heard, as far as the open output says.
     fn latency(&self) -> Option<Latency> {
         None
+    }
+}
+
+/// What the operating system's own accessibility settings say, as far as the platform reports
+/// them: `None` is a setting it does not report (or could not be read).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct SystemSight {
+    /// A high-contrast mode or "increase contrast" is on.
+    pub high_contrast: Option<bool>,
+    /// How much larger the system draws its text (1.0 is as it comes).
+    pub text_scale: Option<f64>,
+    /// The window system already puts the text size in the window's own scale (X11 desktops that
+    /// turn it into the Xft DPI). The interface is then zoomed only by what the window's scale
+    /// does not carry, so the text size counts once.
+    pub text_scale_in_window: bool,
+    /// Animations are switched off, or "reduce motion" is on.
+    pub reduce_motion: Option<bool>,
+}
+
+/// The system's accessibility settings, supplied by hosts that can read them. Interface scale,
+/// high contrast and reduce motion follow them unless the user chose otherwise in Settings.
+pub trait SystemSettingsHost {
+    /// What the settings say now, when that differs from what was last answered (the first call
+    /// answers whatever is known). Called every frame: reading the system belongs elsewhere.
+    fn poll(&mut self) -> Option<SystemSight>;
+    /// The first reading is still on its way (not: it came, and found nothing). The workspace is
+    /// first drawn once it is in, so it is not first seen at a scale and contrast nobody chose;
+    /// a reader that stalls holds it back for a moment at most.
+    fn waiting(&self) -> bool {
+        false
     }
 }
 
@@ -767,6 +798,14 @@ impl LoopcraftApp {
         self
     }
 
+    /// For hosts that can read the system's accessibility settings: interface scale, high contrast
+    /// and reduce motion follow them, from the first frame and whenever they change, unless the
+    /// user set them in Settings.
+    pub fn with_system_settings(mut self, host: Box<dyn SystemSettingsHost>) -> Self {
+        self.settings.attach_system(host);
+        self
+    }
+
     /// For hosts with MIDI input ports: the ones switched on in the settings play the selected
     /// channel, as the typing keyboard does.
     pub fn with_midi_input(mut self, host: Box<dyn midi::MidiInputHost>) -> Self {
@@ -787,6 +826,11 @@ impl LoopcraftApp {
         theme::install_fonts(ctx);
         theme::set(self.session.view.theme);
         theme::install(ctx);
+        // The interface scale is LoopCraft's (Settings, or the system's): egui's own zoom keys
+        // would change it behind the setting's back.
+        ctx.options_mut(|options| options.zoom_with_keyboard = false);
+        // Interface scale, high contrast and reduce motion as known now, before the first pass.
+        settings::follow(&mut self, ctx, true);
         self.styled = true;
         self.fonts_ready = true;
         self
@@ -1155,37 +1199,46 @@ impl LoopcraftApp {
         let Some(mut prompt) = self.prompt.take() else { return };
         self.focus.dialog(egui::Id::new("prompt"));
         let mut done = None;
-        let title = i18n::display(&prompt.title).into_owned();
-        egui::Window::new(title).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, -60.0]).show(ctx, |ui| {
-            ui.add_space(6.0);
-            let mut shown = egui::TextEdit::singleline(&mut prompt.text).desired_width(260.0).margin(egui::vec2(8.0, 6.0)).show(ui);
-            let edit = shown.response;
-            self.register("prompt.text", edit.rect);
-            if !prompt.focused {
-                // The text comes selected, so that typing replaces it.
-                edit.request_focus();
-                let all = egui::text::CCursorRange::two(egui::text::CCursor::new(0), egui::text::CCursor::new(prompt.text.chars().count()));
-                shown.state.cursor.set_char_range(Some(all));
-                shown.state.store(ui.ctx(), edit.id);
-                prompt.focused = true;
-            }
-            ui.add_space(6.0);
-            // Used up here: the answer to the prompt is not also the answer to a question it raises.
-            let (enter, escape) = ui.input_mut(|i| [egui::Key::Enter, egui::Key::Escape].map(|key| i.consume_key(egui::Modifiers::NONE, key)).into());
-            ui.horizontal(|ui| {
+        egui::Window::new(i18n::display(&prompt.title).as_ref()).collapsible(false).resizable(false).anchor(egui::Align2::CENTER_CENTER, [0.0, -60.0]).show(
+            ctx,
+            |ui| {
                 ui.add_space(6.0);
-                let ok = i18n::button(ui, i18n::tl!("OK"));
-                self.register("prompt.ok", ok.rect);
-                let cancel = i18n::button(ui, i18n::tl!("Cancel"));
-                self.register("prompt.cancel", cancel.rect);
-                if ok.clicked() || enter {
-                    done = Some(true);
-                } else if cancel.clicked() || escape {
-                    done = Some(false);
+                let focus_now = !prompt.focused;
+                let edit = i18n::singleline_edit(
+                    ui,
+                    &mut prompt.text,
+                    i18n::SingleLineEdit {
+                        desired_width: 260.0,
+                        margin: egui::vec2(8.0, 6.0),
+                        horizontal_align: if i18n::is_rtl() { egui::Align::Max } else { egui::Align::Min },
+                        select_all: focus_now,
+                        focus_now,
+                        ..Default::default()
+                    },
+                );
+                self.register("prompt.text", edit.rect);
+                if focus_now {
+                    // The text comes selected, so that typing replaces it.
+                    prompt.focused = true;
                 }
-            });
-            ui.add_space(6.0);
-        });
+                ui.add_space(6.0);
+                // Used up here: the answer to the prompt is not also the answer to a question it raises.
+                let (enter, escape) = ui.input_mut(|i| [egui::Key::Enter, egui::Key::Escape].map(|key| i.consume_key(egui::Modifiers::NONE, key)).into());
+                ui.horizontal(|ui| {
+                    ui.add_space(6.0);
+                    let ok = i18n::button(ui, i18n::tl!("OK"));
+                    self.register("prompt.ok", ok.rect);
+                    let cancel = i18n::button(ui, i18n::tl!("Cancel"));
+                    self.register("prompt.cancel", cancel.rect);
+                    if ok.clicked() || enter {
+                        done = Some(true);
+                    } else if cancel.clicked() || escape {
+                        done = Some(false);
+                    }
+                });
+                ui.add_space(6.0);
+            },
+        );
         match done {
             Some(true) => {
                 prompt.params["name"] = json!(prompt.text.trim());
@@ -1242,8 +1295,7 @@ impl LoopcraftApp {
                 ui.horizontal(|ui| {
                     ui.add_space(10.0);
                     for (i, label) in buttons.iter().enumerate() {
-                        let padded = format!("  {}  ", i18n::display(label));
-                        let button = ui.add(egui::Button::new(padded));
+                        let button = i18n::padded_button(ui, label);
                         // The padding is for the eye: a screen reader hears the word.
                         widgets::access(self, ui, button.id, |node| node.set_label(*label));
                         let reg_id = match i {
@@ -1335,7 +1387,7 @@ impl LoopcraftApp {
             .show(ctx, |ui| {
                 ui.add_space(8.0);
                 ui.vertical_centered(|ui| {
-                    ui.label(egui::RichText::new("LoopCraft").font(t::display(26.0)).color(t::ACCENT()));
+                    ui.label(egui::RichText::new(i18n::display("LoopCraft").as_ref()).font(t::display(26.0)).color(t::ACCENT()));
                     i18n::label(ui, &i18n::fmt("Version {version}", &[("version", env!("CARGO_PKG_VERSION"))]));
                     ui.add_space(6.0);
                     i18n::label(ui, i18n::tl!("Beats, patterns and songs. Free and open source,"));
@@ -1367,6 +1419,12 @@ impl LoopcraftApp {
                     }
                 });
                 ui.add_space(8.0);
+                let contributors_label = i18n::tl!("Contributors");
+                let section = ui.collapsing(i18n::display(contributors_label).as_ref(), |ui| crate::contributors::show(self, ui));
+                section
+                    .header_response
+                    .widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, section.header_response.enabled(), contributors_label));
+                self.register("about.contributors", section.header_response.rect);
             });
         self.session.view.about = open && !self.escaped(ctx, id);
     }
@@ -1781,10 +1839,23 @@ impl LoopcraftApp {
                 let folder = file.parent().map_or_else(Default::default, |folder| folder.to_string_lossy());
                 let mut label = egui::text::LayoutJob::default();
                 let lettering = |color| egui::TextFormat { font_id: t::font(13.0), color, ..Default::default() };
-                label.append(&i18n::display(&name), 0.0, lettering(if there { t::TEXT() } else { t::TEXT_DIM() }));
                 let note = if there { folder.as_ref() } else { missing_label };
-                label.append(&i18n::display(note), 12.0, lettering(t::TEXT_DIM()));
-                if widgets::menu_entry(self, ui, "menu.file.recent", &n.to_string(), &name, widgets::MenuRow::new(label), true) {
+                if i18n::is_rtl() {
+                    label.append(&i18n::display(note), 0.0, lettering(t::TEXT_DIM()));
+                    label.append(&i18n::display(&name), 12.0, lettering(if there { t::TEXT() } else { t::TEXT_DIM() }));
+                } else {
+                    label.append(&i18n::display(&name), 0.0, lettering(if there { t::TEXT() } else { t::TEXT_DIM() }));
+                    label.append(&i18n::display(note), 12.0, lettering(t::TEXT_DIM()));
+                }
+                if widgets::menu_entry(
+                    self,
+                    ui,
+                    "menu.file.recent",
+                    &n.to_string(),
+                    &name,
+                    widgets::MenuRow::new(label).a11y_label(format!("{name} {note}")),
+                    true,
+                ) {
                     chosen = Some((json!({"index": n}), there));
                 }
             }
@@ -1878,6 +1949,7 @@ impl LoopcraftApp {
                             }
                         }
                     });
+                    bar.response.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, bar.response.enabled(), top_label));
                     self.register(id, bar.response.rect);
                     self.focus.entry(&bar.response, top_label, focus::Menu::Bar);
                 }
@@ -2092,21 +2164,19 @@ impl LoopcraftApp {
         let mut row =
             if rtl { Row::new(panel.left() - 2.0, y1, 38.0, left_one, true, away) } else { Row::new(panel.right() + 2.0, y1, 38.0, right_one, false, away) };
         if row.group(&p, "transport") {
-            // PAT over SONG, play and stop in one capsule; record beside it.
-            let capsule = row.slot(100.0, 0.0).shrink2(vec2(0.0, 1.0));
-            widgets::sunken(&p, capsule, 5.0, t::INSET());
-            let (mode, play, stop, sep_xs) = if rtl {
-                let mode = Rect::from_min_size(pos2(capsule.right() - 35.0, capsule.top()), vec2(35.0, capsule.height()));
-                let play = Rect::from_min_max(pos2(mode.left() - 31.0, capsule.top()), pos2(mode.left(), capsule.bottom()));
-                let stop = Rect::from_min_max(capsule.min, pos2(play.left(), capsule.bottom())).shrink(3.0);
-                (mode, play, stop, [mode.left(), play.left()])
+            // PAT over SONG, play and stop in one capsule; record beside it (always keep transport LTR).
+            let (capsule, record_first) = if rtl {
+                let record = row.slot(27.0, 0.0).shrink2(vec2(0.0, 5.0));
+                let capsule = row.slot(100.0, 0.0).shrink2(vec2(0.0, 1.0));
+                (capsule, Some(record))
             } else {
-                let mode = Rect::from_min_size(capsule.min, vec2(35.0, capsule.height()));
-                let play = Rect::from_min_max(pos2(mode.right(), capsule.top()), pos2(mode.right() + 31.0, capsule.bottom()));
-                let stop = Rect::from_min_max(pos2(play.right(), capsule.top()), capsule.max).shrink(3.0);
-                (mode, play, stop, [mode.right(), play.right()])
+                (row.slot(100.0, 0.0).shrink2(vec2(0.0, 1.0)), None)
             };
-            for x in sep_xs {
+            widgets::sunken(&p, capsule, 5.0, t::INSET());
+            let mode = Rect::from_min_size(capsule.min, vec2(35.0, capsule.height()));
+            let play = Rect::from_min_max(pos2(mode.right(), capsule.top()), pos2(mode.right() + 31.0, capsule.bottom()));
+            let stop = Rect::from_min_max(pos2(play.right(), capsule.top()), capsule.max).shrink(3.0);
+            for x in [mode.right(), play.right()] {
                 p.line_segment([pos2(x, capsule.top() + 7.0), pos2(x, capsule.bottom() - 7.0)], t::line(t::TOOLBAR_LINE()));
             }
             let resp = widgets::hit(self, ui, "transport.mode", mode, Sense::click(), i18n::tl!("Pattern / song mode (L)"));
@@ -2135,7 +2205,7 @@ impl LoopcraftApp {
             let hint = i18n::tl!(
                 "Record: typing-keyboard and MIDI notes go into the playing pattern; with Options > Record audio input, the input is recorded into the playlist in song mode"
             );
-            let record = row.slot(27.0, 0.0).shrink2(vec2(0.0, 5.0));
+            let record = record_first.unwrap_or_else(|| row.slot(27.0, 0.0).shrink2(vec2(0.0, 5.0)));
             if widgets::bare_button(self, ui, "transport.record", record, Icon::Record, recording, t::RECORD(), hint).clicked() {
                 self.exec("transport.record", json!({}));
             }
@@ -2607,7 +2677,7 @@ impl LoopcraftApp {
             let key_x = if rtl { header.left() + 13.0 + 20.0 * i as f32 } else { header.right() - 13.0 - 20.0 * i as f32 };
             let r = Rect::from_center_size(pos2(key_x, header.center().y), egui::Vec2::splat(widgets::MIN_HIT));
             let resp = widgets::hit(self, ui, &format!("panel.{}.{what}", active.id()), r, Sense::click(), hint);
-            let a11y_label = i18n::fmt("{action} {panel}", &[("action", action), ("panel", active.title())]);
+            let a11y_label = i18n::fmt("{action} {panel}", &[("action", action), ("panel", i18n::t(active.title()))]);
             widgets::access(self, ui, resp.id, |node| node.set_label(a11y_label));
             let stroke = egui::Stroke::new(1.3, if resp.hovered() { t::TEXT() } else { t::TEXT_DIM() });
             let c = r.center();
@@ -2926,6 +2996,15 @@ impl LoopcraftApp {
 
     fn frame(&mut self, ui: &mut egui::Ui) {
         let ctx = ui.ctx().clone();
+        // Before anything is drawn: the theme's high contrast, reduce motion and scale as the
+        // preferences and the system's settings have them now. The workspace is first drawn once
+        // the system's first answer is in (or has been waited for a moment), and at the scale it
+        // brings: one that arrives in a pass takes from the next, which this pass was not
+        // measured for.
+        let rescaled = settings::follow(self, &ctx, false);
+        if settings::hold_workspace(self, &ctx, rescaled) {
+            return;
+        }
         self.record_pass();
         self.keyboards(&ctx);
         self.midi_output();

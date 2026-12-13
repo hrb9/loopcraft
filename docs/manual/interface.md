@@ -184,7 +184,7 @@ The Options menu opens the settings window on one of five tabs.
 |---|---|
 | Audio | Output device, input device, buffer size, sample rate, **Test tone**, **Rescan devices** |
 | MIDI | Input ports to listen to, the output port, **Rescan devices** |
-| General | Interface scale, how often the recovery copy is written, tempo of new projects, typing keyboard, metronome, reopen the last project on start, show the welcome window on start, **High contrast**, **Reduce motion** |
+| General | Interface scale, how often the recovery copy is written, tempo of new projects, typing keyboard, metronome, reopen the last project on start, show the welcome window on start, **High contrast**, **Reduce motion** (interface scale, high contrast and reduce motion can each follow the system: see [Seeing](#seeing)) |
 | Keyboard | Every command with its shortcut |
 | Theme | Charcoal, Dark, Light |
 
@@ -355,9 +355,22 @@ move further. …". Moving the cursor on lets that go.
   outline around each control.
 - **Reduce motion** stops fades, easing and smooth scrolling; meters show the level as it is
   instead of falling back slowly.
-- **Interface scale** enlarges everything, up to 200%. When the window gets too narrow for the
+- **Interface scale** enlarges everything: up to 200% from its list, and up to 250% when it follows
+  a larger system text size (the most it goes to either way). When the window gets too narrow for the
   toolbar, the groups at its right end are left out whole; **View ▸ Toolbars** chooses which
   groups to keep. A tool window or dialog too large for the workspace scrolls.
+- Out of the box all three follow the operating system's own settings, as LoopCraft starts and
+  whenever they change: high contrast follows the system's contrast theme (Windows), Increase
+  contrast (macOS) or the desktop's contrast preference (Linux); reduce motion follows Animation
+  effects (Windows), Reduce motion (macOS) or the desktop's animations (Linux); interface scale
+  follows the system's text size (Windows, GNOME, Cinnamon; macOS has none for every app, so it stays at
+  100% there). On X11, GNOME and Cinnamon already enlarge every window by the text size, so
+  LoopCraft counts it once: an interface scale you set is the size you see. In the browser, high contrast and reduce motion follow the browser's contrast and
+  reduced-motion preferences. Setting one in the settings window makes it yours: it no longer
+  follows the system. Its **Follow system** light, labelled *on* or *off* (or **Follow system** at the end of the
+  interface scale list) hands it back. Settings saved by an earlier LoopCraft do not say whether
+  100%, high contrast off or reduce motion off were chosen or simply left alone, so those follow
+  the system after the update; any other value you had set is kept.
 
 ## Known limits
 

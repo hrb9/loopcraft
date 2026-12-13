@@ -1132,15 +1132,21 @@ fn search(app: &mut LoopcraftApp, ui: &mut Ui, well: Rect, st: &mut State, hover
     } else {
         egui::Layout::left_to_right(egui::Align::Center)
     }));
-    let edit = egui::TextEdit::singleline(&mut st.query)
-        .id(id)
-        .frame(egui::Frame::NONE)
-        .margin(0.0)
-        .horizontal_align(if rtl { egui::Align::Max } else { egui::Align::Min })
-        .hint_text(crate::i18n::display(crate::i18n::tl!("Search…")).into_owned())
-        .font(font(14.0))
-        .text_color(t::TEXT());
-    let edit = inner.add(edit.desired_width(field.width()));
+    let edit = crate::i18n::singleline_edit(
+        &mut inner,
+        &mut st.query,
+        crate::i18n::SingleLineEdit {
+            id: Some(id),
+            desired_width: field.width(),
+            font: Some(font(14.0)),
+            text_color: Some(t::TEXT()),
+            hint_text: crate::i18n::tl!("Search…"),
+            frame: false,
+            margin: vec2(0.0, 0.0),
+            horizontal_align: if rtl { egui::Align::Max } else { egui::Align::Min },
+            ..Default::default()
+        },
+    );
     app.register("browser.search", edit.rect);
     if edit.hovered() {
         app.hint = widgets::shortcut_hint(crate::i18n::tl!("Search the project, the plugins and your folders"), "tools.browserFind");

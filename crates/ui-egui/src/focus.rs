@@ -612,7 +612,8 @@ impl Focus {
         });
         let Some(key) = key else { return };
         let all = self.entries_last.clone();
-        let bars: Vec<Entry> = all.iter().copied().filter(|entry| entry.kind == Menu::Bar).collect();
+        let mut bars: Vec<Entry> = all.iter().copied().filter(|entry| entry.kind == Menu::Bar).collect();
+        bars.sort_by(|a, b| a.at.x.total_cmp(&b.at.x));
         // The entries of the menu the keyboard is in, the entry that opened it if it is a submenu,
         // and the menu of the bar that is open.
         let mut level: Vec<Entry> = if on.kind == Menu::Bar {
@@ -640,6 +641,9 @@ impl Focus {
             ctx.input_mut(|i| i.events.push(Event::AccessKitActionRequest(request)));
         };
         let mut used = true;
+        let rtl = crate::i18n::is_rtl();
+        let enter_sub = if rtl { Key::ArrowLeft } else { Key::ArrowRight };
+        let exit_sub = if rtl { Key::ArrowRight } else { Key::ArrowLeft };
         match (on.kind, key) {
             (Menu::Bar, Key::ArrowLeft | Key::ArrowRight) => {
                 let to = step(&bars, at, if key == Key::ArrowLeft { -1 } else { 1 });
@@ -654,27 +658,27 @@ impl Focus {
             (_, Key::ArrowUp) => focus(step(&level, at, -1)),
             (_, Key::Home) => focus(level.first().copied()),
             (_, Key::End) => focus(level.last().copied()),
-            (Menu::Sub, Key::ArrowRight | Key::Enter | Key::Space) => {
+            (Menu::Sub, k) if k == enter_sub || matches!(k, Key::Enter | Key::Space) => {
                 let inside = SubMenu::id_from_widget_id(on.id);
                 match all.iter().copied().filter(|entry| entry.layer.id == inside && entry.enabled).min_by(|a, b| a.at.y.total_cmp(&b.at.y)) {
                     // Open already (the pointer is on it): the keyboard goes in.
-                    Some(first) if key == Key::ArrowRight => focus(Some(first)),
+                    Some(first) if k == enter_sub => focus(Some(first)),
                     _ => {
                         // (Enter and Space press it themselves.)
-                        if key == Key::ArrowRight {
+                        if k == enter_sub {
                             press(on);
                         }
                         self.enter_menu = 3;
-                        used = key == Key::ArrowRight;
+                        used = k == enter_sub;
                     }
                 }
             }
             // (An arrow with nowhere to go stays in the menu: it is not egui's to go wandering with.)
-            (_, Key::ArrowRight) => step(&bars, open, 1).into_iter().for_each(|next| self.open_bar(ctx, next)),
-            (_, Key::ArrowLeft | Key::Escape) if parent.is_some() => {
+            (_, k) if (k == exit_sub || k == Key::Escape) && parent.is_some() => {
                 focus(parent);
                 parent.into_iter().for_each(press);
             }
+            (_, Key::ArrowRight) => step(&bars, open, 1).into_iter().for_each(|next| self.open_bar(ctx, next)),
             (_, Key::ArrowLeft) => step(&bars, open, -1).into_iter().for_each(|before| self.open_bar(ctx, before)),
             // A letter goes to the next entry that begins with it, and is no shortcut and no note
             // while the keyboard is in a menu.
@@ -1085,6 +1089,8 @@ mod tests {
 
         // The settings: a tab that says it is the one shown, switches that say how they stand, a button to close.
         assert!(rig.h.get_by_role_and_label(Role::Button, "General").accesskit_node().toggled() == Some(Toggled::True));
+        // A drop-down is told by its name, with the choice it shows as its value.
+        assert_eq!(rig.h.get_by_role_and_label(Role::ComboBox, "Interface scale").value().as_deref(), Some("Follow system (100%)"));
         assert_eq!(toggled(&rig, Role::Switch, "High contrast"), Some(Toggled::False));
         click(&mut rig, Role::Switch, "High contrast");
         assert!(toggled(&rig, Role::Switch, "High contrast") == Some(Toggled::True) && t::high_contrast() && t::TEXT() == egui::Color32::WHITE);
@@ -1092,6 +1098,12 @@ mod tests {
         assert!(!t::eases() && rig.h.ctx.global_style().animation_time == 0.0);
         rig.run("options.set", json!({"high_contrast": false, "reduce_motion": false}));
         assert!(!t::high_contrast() && t::eases());
+        // Set, it no longer follows the system; told so, it does again.
+        assert_eq!(toggled(&rig, Role::Switch, "Follow system for high contrast"), Some(Toggled::False));
+        click(&mut rig, Role::Switch, "Follow system for high contrast");
+        assert!(toggled(&rig, Role::Switch, "Follow system for high contrast") == Some(Toggled::True) && prefs::stored().high_contrast.is_none());
+        click(&mut rig, Role::Switch, "Follow system for high contrast");
+        assert_eq!(prefs::stored().high_contrast, Some(false), "taken over as it stood");
         click(&mut rig, Role::Button, "Close");
         assert_eq!(rig.app().session.view.settings, None);
 

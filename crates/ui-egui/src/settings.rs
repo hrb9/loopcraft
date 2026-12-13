@@ -1,6 +1,7 @@
 //! The settings window (Options ▸ Audio / MIDI / General / Theme settings and Keyboard shortcuts)
-//! and the part of the app that follows the preferences: UI scale, autosave interval and, through
-//! the hosts, the audio devices and MIDI input ports.
+//! and the part of the app that follows the preferences: UI scale, high contrast and reduce motion
+//! (each as set, else as the system's own setting says), autosave interval and, through the hosts,
+//! the audio devices and MIDI input ports.
 //!
 //! The window owns no settings. Every control sends `options.set`, so a person, an agent and the
 //! saved file all go through the same validation; what the engine then holds is applied here once
@@ -16,7 +17,7 @@ use serde_json::{Value, json};
 use crate::midi::{MidiEvent, MidiInputHost, MidiOutputHost};
 use crate::theme as t;
 use crate::widgets::{self, Icon, LINE, list, text_button};
-use crate::{AudioSettingsHost, Bound, LoopcraftApp, control};
+use crate::{AudioSettingsHost, Bound, LoopcraftApp, SystemSettingsHost, SystemSight, control};
 
 const SIZE: egui::Vec2 = vec2(480.0, 450.0);
 const PAD: f32 = 12.0;
@@ -40,10 +41,25 @@ pub(crate) struct State {
     midi_out: Option<Box<dyn MidiOutputHost>>,
     /// The MIDI output port last handed to the host to open.
     midi_out_applied: Option<String>,
+    /// Where the system's accessibility settings come from, and what they last said.
+    system_host: Option<Box<dyn SystemSettingsHost>>,
+    system: SystemSight,
+    /// The preferences revision, system settings and (where it carries the text size) window
+    /// scale that interface scale, high contrast and reduce motion were last applied from; `None`
+    /// applies them before the next frame is drawn.
+    sight_seen: Option<(u64, SystemSight, Option<f32>)>,
+    /// The window's own scale apart from the text size, where it carries that.
+    window_scale: WindowScale,
+    /// When (input time, seconds) the workspace began waiting for the system's first answer.
+    system_wait: Option<f64>,
+    /// The workspace has been drawn: the system's settings no longer hold it back.
+    workspace_drawn: bool,
     /// Audio output, audio input, MIDI input and MIDI output names, listed when a device tab opens and on Rescan.
     devices: Option<[Vec<String>; 4]>,
     /// The command or script whose shortcut cell is waiting for a key combination.
     capture: Option<Bound>,
+    /// Last `prefs.language` observed by [`sync`], so web/headless transitions back to `"auto"` apply.
+    language_seen: Option<String>,
     /// What the Keyboard tab's list is narrowed to.
     search: String,
     /// The user's scripts as the Keyboard tab lists them, and when they were read (see [`scripts`]).
@@ -64,6 +80,7 @@ impl State {
         State {
             host: None,
             seen: Some(prefs::revision()),
+            language_seen: None,
             applied: None,
             opened: None,
             opening: false,
@@ -71,6 +88,12 @@ impl State {
             midi_applied: None,
             midi_out: None,
             midi_out_applied: None,
+            system_host: None,
+            system: SystemSight::default(),
+            sight_seen: Some((prefs::revision(), SystemSight::default(), None)),
+            window_scale: WindowScale::default(),
+            system_wait: None,
+            workspace_drawn: false,
             devices: None,
             capture: None,
             search: String::new(),
@@ -84,7 +107,7 @@ impl State {
     /// For hosts with a real user: the saved preferences apply from the first frame, audio included.
     pub fn attach(&mut self, host: Box<dyn AudioSettingsHost>) {
         self.host = Some(host);
-        self.seen = None;
+        (self.seen, self.sight_seen, self.language_seen) = (None, None, None);
     }
 
     /// The MIDI input ports the saved preferences switch on open from the first frame.
@@ -97,6 +120,13 @@ impl State {
     pub fn attach_midi_output(&mut self, host: Box<dyn MidiOutputHost>) {
         self.midi_out = Some(host);
         self.seen = None;
+    }
+
+    /// Interface scale, high contrast and reduce motion follow the system's settings from the
+    /// first frame, where the user did not set them.
+    pub fn attach_system(&mut self, host: Box<dyn SystemSettingsHost>) {
+        self.system_host = Some(host);
+        (self.seen, self.sight_seen, self.language_seen) = (None, None, None);
     }
 
     pub fn persistent(&self) -> bool {
@@ -217,7 +247,198 @@ fn shortcut_params(target: &Bound, keys: Option<&str>) -> Value {
     p
 }
 
-/// Applies the preferences when they have changed, and ends a test tone that has run its time.
+/// Interface scale, high contrast and reduce motion as they are applied.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Sight {
+    scale: f64,
+    high_contrast: bool,
+    reduce_motion: bool,
+}
+
+impl Sight {
+    /// Each as the user set it in Settings; one left to the system as the system says, else as it
+    /// comes (100%, off, off).
+    fn of(prefs: &prefs::Prefs, system: SystemSight) -> Sight {
+        let text_scale = system.text_scale.filter(|scale| scale.is_finite()).map(|scale| scale.clamp(0.5, 2.5));
+        Sight {
+            scale: prefs.ui_scale.or(text_scale).unwrap_or(1.0),
+            high_contrast: prefs.high_contrast.or(system.high_contrast).unwrap_or(false),
+            reduce_motion: prefs.reduce_motion.or(system.reduce_motion).unwrap_or(false),
+        }
+    }
+}
+
+/// Applies interface scale, high contrast and reduce motion as the preferences and the system's
+/// settings have them now, when either changed. Called before anything of a frame is drawn, and
+/// from [`LoopcraftApp::with_context`] before the first pass, so that what is known then (the
+/// saved preferences, a browser's preferences) is how the first frame looks.
+///
+/// `initial` is for that call alone, before the host has measured the window for any pass: the
+/// zoom is set outright, so the first input is measured at it. (Set the usual way, the first pass
+/// would rescale the bounds of a pass before it, and there is none.) Otherwise a new zoom takes
+/// from the next pass, and the answer is whether one was set: what is drawn in this pass is laid
+/// out at the old one.
+///
+/// This is the one place the system's settings are asked for: the whole frame (the Settings
+/// window included) is drawn from what they said as it began.
+pub(crate) fn follow(app: &mut LoopcraftApp, ctx: &egui::Context, initial: bool) -> bool {
+    if let Some(system) = app.settings.system_host.as_mut().and_then(|host| host.poll()) {
+        app.settings.system = system;
+    }
+    apply_sight(app, ctx, initial)
+}
+
+/// The longest the workspace waits for the system's first answer before it is drawn without it,
+/// in seconds: a reader that stalls must not hide it.
+const FIRST_ANSWER_SECS: f64 = 1.0;
+
+/// The workspace is not to be drawn in this pass, and a frame to draw it in is asked for. Until it
+/// is first drawn: while the system's first answer is on its way (see [`awaiting_system`]), and
+/// when that answer has just `rescaled` the interface, which takes from the next pass (this one was
+/// measured for the old zoom). After, the scale is applied by discarding the pass ([`apply_sight`]).
+pub(crate) fn hold_workspace(app: &mut LoopcraftApp, ctx: &egui::Context, rescaled: bool) -> bool {
+    if app.settings.workspace_drawn {
+        return false;
+    }
+    if awaiting_system(app, ctx) {
+        return true;
+    }
+    if rescaled {
+        ctx.request_repaint();
+        return true;
+    }
+    app.settings.workspace_drawn = true;
+    false
+}
+
+/// The system's first answer is on its way (see [`SystemSettingsHost::waiting`]), and has been for
+/// less than [`FIRST_ANSWER_SECS`]. A frame is asked for when the wait is up; the answer wakes one
+/// itself.
+fn awaiting_system(app: &mut LoopcraftApp, ctx: &egui::Context) -> bool {
+    if !app.settings.system_host.as_ref().is_some_and(|host| host.waiting()) {
+        return false;
+    }
+    let now = ctx.input(|input| input.time);
+    let left = *app.settings.system_wait.get_or_insert(now) + FIRST_ANSWER_SECS - now;
+    if left <= 0.0 {
+        return false;
+    }
+    ctx.request_repaint_after(std::time::Duration::from_secs_f64(left));
+    true
+}
+
+/// [`follow`] without asking the system again: what the preferences changed to since.
+fn apply_sight(app: &mut LoopcraftApp, ctx: &egui::Context, initial: bool) -> bool {
+    let system = app.settings.system;
+    // Where the window's scale carries the text size, it is part of what the zoom answers to.
+    let native = ctx.native_pixels_per_point().filter(|_| system.text_scale_in_window);
+    let now = (prefs::revision(), system, native);
+    // (A window scale that may be a new base is looked at again until it settles.)
+    if app.settings.sight_seen == Some(now) && app.settings.window_scale.candidate.is_none() {
+        return false;
+    }
+    app.settings.sight_seen = Some(now);
+    let prefs = app.session.prefs();
+    let sight = Sight::of(&prefs, system);
+    let reading = system.text_scale.filter(|scale| scale.is_finite() && *scale > 0.0).filter(|_| system.text_scale_in_window);
+    let zoom = match reading {
+        // The window is already scaled by the text size it carries: the zoom is the rest, so the
+        // text size counts once and a scale set in Settings is the size seen, whichever of the
+        // window and the settings hears of a change first.
+        Some(reading) => {
+            let time = ctx.input(|input| input.time);
+            let carried = text_in_window(native, reading, time, &mut app.settings.window_scale);
+            if let Some((_, since)) = app.settings.window_scale.candidate {
+                // Settled without waiting for input.
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64((since + SETTLE_SECS - time).max(0.0)));
+            }
+            let target = if prefs.ui_scale.is_some() { sight.scale } else { carried.clamp(0.5, 2.5) };
+            (target / carried) as f32
+        }
+        None => sight.scale as f32,
+    };
+    let rescaled = zoom != ctx.zoom_factor();
+    if initial {
+        ctx.options_mut(|options| options.zoom_factor = zoom);
+    } else if rescaled {
+        ctx.set_zoom_factor(zoom);
+        // What this pass would draw is at the old zoom (and, when the window's scale just changed
+        // under it, at a size nobody chose): it is drawn again at the new one before it is shown.
+        ctx.request_discard("interface scale");
+    }
+    if (sight.high_contrast, sight.reduce_motion) != (t::high_contrast(), !t::eases()) {
+        t::set_sight(sight.high_contrast, sight.reduce_motion);
+        t::install(ctx);
+        ctx.request_repaint();
+    }
+    rescaled && !initial
+}
+
+/// How long the window's scale may disagree with the settings before the disagreement is taken
+/// for a new scale apart from text, in seconds: well past the time a settings reader takes to hear
+/// of a change of the text size (the desktop app's reads every 3 s).
+const SETTLE_SECS: f64 = 10.0;
+
+/// The window's own scale apart from the text size, where it carries that (see
+/// [`text_in_window`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+struct WindowScale {
+    /// What it was when the window's scale and the settings last agreed.
+    base: Option<f64>,
+    /// Another whole base the window's scale has looked like, and since when (input time,
+    /// seconds) it has looked like that one.
+    candidate: Option<(f64, f64)>,
+}
+
+/// The text size the window's own scale carries this frame, where the window system puts it
+/// there: `reading` is what the system's settings say, `native` the window's scale and `now` the
+/// input time. The two hear of a change apart (the window from the window system at once, the
+/// settings from a reader that polls), so the window's scale is what is drawn at: what it has over
+/// its scale apart from text. That base is a whole number on these desktops, learnt when the two
+/// agree. While they disagree it is kept, even where the window's scale is a whole other multiple
+/// of the reading (the text size doubled, the reader not told yet), until the disagreement has
+/// lasted [`SETTLE_SECS`]: then it is the display's scale that changed.
+fn text_in_window(native: Option<f32>, reading: f64, now: f64, scale: &mut WindowScale) -> f64 {
+    let Some(native) = native.map(f64::from).filter(|native| native.is_finite() && *native > 0.0) else {
+        scale.candidate = None;
+        return reading;
+    };
+    let whole = native / reading;
+    let integral = whole.round() >= 1.0 && (whole - whole.round()).abs() < 0.02;
+    match scale.base {
+        Some(base) if (whole - base).abs() < 0.02 => {
+            scale.candidate = None;
+            reading
+        }
+        Some(base) if !integral => {
+            scale.candidate = None;
+            native / base
+        }
+        Some(base) => {
+            let candidate = whole.round();
+            // Timed from when this base first showed: another one starts the wait again.
+            let since = match scale.candidate {
+                Some((seen, since)) if seen == candidate => since,
+                _ => now,
+            };
+            scale.candidate = Some((candidate, since));
+            if now - since >= SETTLE_SECS {
+                *scale = WindowScale { base: Some(candidate), candidate: None };
+                reading
+            } else {
+                native / base
+            }
+        }
+        None if integral => {
+            scale.base = Some(whole.round());
+            reading
+        }
+        None => reading,
+    }
+}
+
+/// Applies the preferences when they have changed (interface scale, high contrast and reduce
+/// motion through [`follow`]), and ends a test tone that has run its time.
 fn sync(app: &mut LoopcraftApp, ctx: &egui::Context) {
     if let Some((_, channel)) = app.settings.tone.filter(|(until, _)| app.now >= *until) {
         app.settings.tone = None;
@@ -226,29 +447,29 @@ fn sync(app: &mut LoopcraftApp, ctx: &egui::Context) {
     if let Some(opened) = app.settings.host.as_mut().and_then(|host| host.poll()) {
         if let Err(e) = &opened {
             // The app runs on, silent, and says why.
-            app.status = format!("No audio: {e}");
+            app.status = crate::i18n::fmt("No audio: {error}", &[("error", e)]);
         }
         app.settings.opening = false;
         app.settings.opened = Some(opened);
     }
+    apply_sight(app, ctx, false);
     let revision = prefs::revision();
     if app.settings.seen == Some(revision) {
         return;
     }
     app.settings.seen = Some(revision);
     let prefs = app.session.prefs();
-    if app.settings.persistent() || prefs.language != crate::i18n::SYSTEM {
-        let wanted_lang = crate::i18n::resolve(&prefs.language);
-        if wanted_lang != crate::i18n::current() {
-            crate::i18n::set_current(wanted_lang);
-            ctx.request_repaint();
+    let lang_changed = app.settings.language_seen.as_deref() != Some(prefs.language.as_str());
+    let first_lang_sync = app.settings.language_seen.is_none();
+    if lang_changed {
+        app.settings.language_seen = Some(prefs.language.clone());
+        if !first_lang_sync || app.settings.persistent() || prefs.language != crate::i18n::SYSTEM {
+            let wanted_lang = crate::i18n::resolve(&prefs.language);
+            if wanted_lang != crate::i18n::current() {
+                crate::i18n::set_current(wanted_lang);
+                ctx.request_repaint();
+            }
         }
-    }
-    ctx.set_zoom_factor(prefs.ui_scale as f32);
-    if (prefs.high_contrast, prefs.reduce_motion) != (t::high_contrast(), !t::eases()) {
-        t::set_sight(prefs.high_contrast, prefs.reduce_motion);
-        t::install(ctx);
-        ctx.request_repaint();
     }
     app.settings.autosave_secs = f64::from(prefs.autosave_secs);
     if app.settings.midi_applied.as_ref() != Some(&prefs.midi_inputs)
@@ -383,6 +604,41 @@ pub(crate) fn toggle(app: &mut LoopcraftApp, ui: &Ui, id: &str, rect: Rect, key:
     if widgets::led(app, ui, id, lamp, on, hint).clicked() {
         app.exec("options.set", json!({key: !on}));
     }
+}
+
+/// An on/off light over the setting `key` that can also follow the system's own (null): it shows
+/// `on`, what applies; pressed, it sets the other. Beside it a second light, `<id>.system`, hands
+/// the setting back to the system, or takes it over as it stands.
+fn system_toggle(app: &mut LoopcraftApp, ui: &Ui, id: &str, rect: Rect, (key, name): (&str, &str), current: &Value, on: bool, hint: &str) {
+    let rtl = crate::i18n::is_rtl();
+    let lamp = if rtl {
+        Rect::from_min_size(pos2(rect.right() - rect.height(), rect.top()), vec2(rect.height(), rect.height()))
+    } else {
+        Rect::from_min_size(rect.min, vec2(rect.height(), rect.height()))
+    };
+    if widgets::led(app, ui, id, lamp, on, hint).clicked() {
+        app.exec("options.set", json!({key: !on}));
+    }
+    let follows = current[key].is_null();
+    let lamp = lamp.translate(vec2(if rtl { -56.0 } else { 56.0 }, 0.0));
+    let name_tr = crate::i18n::t(name);
+    let hint =
+        crate::i18n::fmt("{name} follows the system: as the operating system's own accessibility setting says, and whenever it changes", &[("name", name_tr)]);
+    let resp = widgets::led(app, ui, &format!("{id}.system"), lamp, follows, &hint);
+    // Told whose it is: every such light is "Follow system" on screen.
+    let a11y_label = crate::i18n::fmt("Follow system for {name}", &[("name", &name_tr.to_lowercase())]);
+    widgets::access(app, ui, resp.id, |node| node.set_label(a11y_label));
+    if resp.clicked() {
+        app.exec("options.set", json!({key: if follows { json!(on) } else { Value::Null }}));
+    }
+    // Its state in words as well as in light.
+    let (state, colour) = if follows { (crate::i18n::tl!("Follow system: on"), t::TEXT()) } else { (crate::i18n::tl!("Follow system: off"), t::TEXT_DIM()) };
+    let label_rect = if rtl {
+        Rect::from_min_max(rect.min, pos2(lamp.left() - 6.0, rect.bottom()))
+    } else {
+        Rect::from_min_max(pos2(lamp.right() + 6.0, rect.top()), rect.max)
+    };
+    widgets::label(ui.painter(), label_rect, state, 12.0, colour);
 }
 
 fn numbers(values: &[u32], default: &str, unit: &str) -> Vec<(String, Value)> {
@@ -846,12 +1102,20 @@ fn keyboard(app: &mut LoopcraftApp, ui: &mut Ui, area: Rect) {
     } else {
         head.split_left_right_at_x(head.right() - 96.0)
     };
-    let edit = ui.put(
-        field,
-        egui::TextEdit::singleline(&mut app.settings.search)
-            .hint_text(crate::i18n::display(crate::i18n::tl!("Search commands and scripts")).as_ref())
-            .desired_width(field.width()),
-    );
+    let edit = ui
+        .scope_builder(egui::UiBuilder::new().max_rect(field).layout(egui::Layout::left_to_right(egui::Align::Center)), |ui| {
+            crate::i18n::singleline_edit(
+                ui,
+                &mut app.settings.search,
+                crate::i18n::SingleLineEdit {
+                    desired_width: field.width(),
+                    hint_text: crate::i18n::tl!("Search commands and scripts"),
+                    horizontal_align: if rtl { egui::Align::Max } else { egui::Align::Min },
+                    ..Default::default()
+                },
+            )
+        })
+        .inner;
     app.register("settings.keyboard.search", edit.rect);
     let hint = crate::i18n::tl!("Every command gets its own shortcut back, and your scripts none");
     let reset_rect = if rtl { all.with_max_x(all.right() - 6.0) } else { all.with_min_x(all.left() + 6.0) };
@@ -942,17 +1206,17 @@ fn general(app: &mut LoopcraftApp, ui: &Ui, rows: &mut Rows, current: &Value) {
         crate::i18n::tl!("Interface language"),
     );
 
-    let scales: Vec<(String, Value)> = [0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0].iter().map(|s| (format!("{:.0}%", s * 100.0), json!(s))).collect();
-    choice(
-        app,
-        ui,
-        "settings.general.scale",
-        rows.next(ui, crate::i18n::tl!("Interface scale")),
-        "ui_scale",
-        current,
-        &scales,
-        crate::i18n::tl!("The size of everything on screen"),
-    );
+    // The last follows the system's text scale (after the sizes, so that each keeps its id: .7 is 200%).
+    let system = Sight::of(&prefs::Prefs::default(), app.settings.system).scale;
+    let pct = format!("{:.0}", system * 100.0);
+    let follow_label = crate::i18n::fmt("Follow system ({pct}%)", &[("pct", &pct)]);
+    let scales: Vec<(String, Value)> = [0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0]
+        .iter()
+        .map(|s| (format!("{:.0}%", s * 100.0), json!(s)))
+        .chain(std::iter::once((follow_label, Value::Null)))
+        .collect();
+    let hint = crate::i18n::tl!("Interface scale: the size of everything on screen; Follow system takes the operating system's text size");
+    choice(app, ui, "settings.general.scale", rows.next(ui, crate::i18n::tl!("Interface scale")), "ui_scale", current, &scales, hint);
     let every: Vec<(String, Value)> = [5u32, 15, 30, 60, 120, 300]
         .iter()
         .map(|s| {
@@ -1007,9 +1271,12 @@ fn general(app: &mut LoopcraftApp, ui: &Ui, rows: &mut Rows, current: &Value) {
     let hint = crate::i18n::tl!("When LoopCraft starts without a project: show the welcome window (Help ▸ Welcome)");
     toggle(app, ui, "settings.general.welcome", rows.next(ui, crate::i18n::tl!("Welcome on start")), "show_welcome", current, hint);
     let hint = crate::i18n::tl!("High contrast: stronger lettering and outlines around every control, in the active theme");
-    toggle(app, ui, "settings.general.highContrast", rows.next(ui, crate::i18n::tl!("High contrast")), "high_contrast", current, hint);
+    let (high_contrast, reduce_motion) = (t::high_contrast(), !t::eases());
+    let setting = ("high_contrast", "High contrast");
+    system_toggle(app, ui, "settings.general.highContrast", rows.next(ui, crate::i18n::tl!("High contrast")), setting, current, high_contrast, hint);
     let hint = crate::i18n::tl!("Reduce motion: nothing fades or eases in, lists do not scroll smoothly, and the meters do not fall back slowly");
-    toggle(app, ui, "settings.general.reduceMotion", rows.next(ui, crate::i18n::tl!("Reduce motion")), "reduce_motion", current, hint);
+    let setting = ("reduce_motion", "Reduce motion");
+    system_toggle(app, ui, "settings.general.reduceMotion", rows.next(ui, crate::i18n::tl!("Reduce motion")), setting, current, reduce_motion, hint);
 }
 
 fn themes(app: &mut LoopcraftApp, ui: &Ui, area: Rect) {
@@ -1598,6 +1865,397 @@ mod tests {
         app.now = 2.0;
         sync(&mut app, &ctx);
         assert!(app.settings.tone.is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn scale_contrast_and_motion_follow_the_system_unless_set_in_settings() {
+        /// Answers what the test last put in, once.
+        struct System(Rc<RefCell<Option<SystemSight>>>);
+        impl SystemSettingsHost for System {
+            fn poll(&mut self) -> Option<SystemSight> {
+                self.0.borrow_mut().take()
+            }
+        }
+        let dir = sandbox("system");
+        let ctx = egui::Context::default();
+        let says = Rc::new(RefCell::new(None));
+        let tell = |sight: SystemSight| *says.borrow_mut() = Some(sight);
+        // (The zoom takes from the next pass on.)
+        let applied = |ctx: &egui::Context| {
+            ctx.begin_pass(egui::RawInput::default());
+            ctx.end_pass().textures_delta.clear();
+            (ctx.zoom_factor(), t::high_contrast(), !t::eases())
+        };
+        let all = |scale| SystemSight { high_contrast: Some(true), text_scale: Some(scale), reduce_motion: Some(true), text_scale_in_window: false };
+
+        // Out of the box each follows the system, from the first frame.
+        tell(all(1.5));
+        let mut app = LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(System(says.clone())));
+        follow(&mut app, &ctx, false);
+        assert_eq!(applied(&ctx), (1.5, true, true));
+        // And when the system changes; what it does not report is as it comes.
+        tell(SystemSight { high_contrast: Some(false), text_scale: Some(1.25), reduce_motion: None, text_scale_in_window: false });
+        follow(&mut app, &ctx, false);
+        assert_eq!(applied(&ctx), (1.25, false, false));
+        // A text scale out of range is brought into it; one that is no number is none.
+        tell(all(9.0));
+        follow(&mut app, &ctx, false);
+        assert_eq!(applied(&ctx), (2.5, true, true));
+        tell(SystemSight { text_scale: Some(f64::NAN), ..SystemSight::default() });
+        follow(&mut app, &ctx, false);
+        assert_eq!(applied(&ctx), (1.0, false, false));
+
+        // What is set in Settings wins, whatever the system says later.
+        app.exec("options.set", json!({"ui_scale": 1.1, "high_contrast": false, "reduce_motion": false}));
+        tell(all(2.0));
+        follow(&mut app, &ctx, false);
+        assert_eq!(applied(&ctx), (1.1, false, false));
+        app.exec("options.set", json!({"high_contrast": true}));
+        tell(SystemSight::default());
+        follow(&mut app, &ctx, false);
+        assert_eq!(applied(&ctx), (1.1, true, false));
+        // Handed back, each follows the system again.
+        tell(all(2.0));
+        app.exec("options.set", json!({"ui_scale": null, "high_contrast": null, "reduce_motion": null}));
+        follow(&mut app, &ctx, false);
+        assert_eq!(applied(&ctx), (2.0, true, true));
+
+        // Without a host, the saved settings and the system are left alone (tests and snapshots
+        // look the same on every machine).
+        t::set_sight(false, false);
+        let mut bare = LoopcraftApp::new(loopcraft_engine::Session::default());
+        let ctx = egui::Context::default();
+        follow(&mut bare, &ctx, false);
+        assert_eq!(applied(&ctx), (1.0, false, false));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn where_the_window_carries_the_text_size_it_counts_once_and_a_set_scale_holds_through_a_change() {
+        /// Answers what the test last put in, once.
+        struct System(Rc<RefCell<Option<SystemSight>>>);
+        impl SystemSettingsHost for System {
+            fn poll(&mut self) -> Option<SystemSight> {
+                self.0.borrow_mut().take()
+            }
+        }
+        let dir = sandbox("window-scale");
+        let ctx = egui::Context::default();
+        let says = Rc::new(RefCell::new(None));
+        let tell = |scale| *says.borrow_mut() = Some(SystemSight { text_scale: Some(scale), text_scale_in_window: true, ..SystemSight::default() });
+        let mut app = LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(System(says.clone())));
+        let clock = std::cell::Cell::new(0.0);
+        // A frame as the host runs it, at the window's own scale `native`: a pass, run again when
+        // it is discarded. The pixels per point of the pass that is shown.
+        let shown = |app: &mut LoopcraftApp, native: f32| {
+            let mut ppp = 0.0;
+            // Frames half a second apart.
+            clock.set(clock.get() + 0.5);
+            for _ in 0..2 {
+                let mut input = egui::RawInput { time: Some(clock.get()), ..egui::RawInput::default() };
+                input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(native);
+                ctx.begin_pass(input);
+                follow(app, &ctx, false);
+                ppp = ctx.pixels_per_point();
+                let again = ctx.will_discard();
+                ctx.end_pass().textures_delta.clear();
+                if !again {
+                    break;
+                }
+            }
+            ppp
+        };
+        let near = |shown: f32, want: f32| assert!((shown - want).abs() < 1e-4, "shown at {shown}, want {want}");
+
+        // Set to 100% in Settings, with text at 100% on a window at 1:1.
+        app.exec("options.set", json!({"ui_scale": 1.0}));
+        tell(1.0);
+        near(shown(&mut app, 1.0), 1.0);
+        // Text size doubled to 200%: the window hears first, and its scale (2) looks just like a
+        // display at twice the scale. Every frame until the reader hears is at the 100% set.
+        for _ in 0..8 {
+            near(shown(&mut app, 2.0), 1.0);
+        }
+        tell(2.0);
+        near(shown(&mut app, 2.0), 1.0);
+        tell(1.0);
+        near(shown(&mut app, 2.0), 1.0);
+        near(shown(&mut app, 1.0), 1.0);
+        // Large Text to 150%: the window hears first (its scale is now 1.5), the settings reader
+        // later. Every frame shown in between is at the 100% that was set.
+        near(shown(&mut app, 1.5), 1.0);
+        near(shown(&mut app, 1.5), 1.0);
+        tell(1.5);
+        near(shown(&mut app, 1.5), 1.0);
+        // Back to 125%, the reader hearing first this time.
+        tell(1.25);
+        near(shown(&mut app, 1.5), 1.0);
+        near(shown(&mut app, 1.25), 1.0);
+        // The display's scale changes (to 2), and the text size does not: the size holds while
+        // that could still be a text size on its way, then what was set is 100% of the new scale.
+        near(shown(&mut app, 2.5), 1.0);
+        clock.set(clock.get() + SETTLE_SECS);
+        near(shown(&mut app, 2.5), 2.0);
+        near(shown(&mut app, 2.5), 2.0);
+        // Set to 200%: twice that, the text size counted once.
+        app.exec("options.set", json!({"ui_scale": 2.0}));
+        near(shown(&mut app, 2.5), 4.0);
+
+        // Following the system, the text size is what the window carries, and follows it at once.
+        app.exec("options.set", json!({"ui_scale": null}));
+        near(shown(&mut app, 2.5), 2.5);
+        near(shown(&mut app, 3.0), 3.0);
+        tell(1.5);
+        near(shown(&mut app, 3.0), 3.0);
+        // As the system's own scale it goes as far as 250%: beyond, the rest is taken off.
+        tell(3.0);
+        near(shown(&mut app, 6.0), 5.0);
+
+        // Where the window does not carry the text size, its scale is left as it is and the zoom
+        // is the whole of the text size.
+        *says.borrow_mut() = Some(SystemSight { text_scale: Some(1.25), ..SystemSight::default() });
+        near(shown(&mut app, 2.0), 2.5);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn what_the_system_says_is_applied_before_the_workspace_is_drawn() {
+        /// Answers what the test put in, once: ready before the frame, as the browser's media
+        /// queries are.
+        struct Ready(Rc<RefCell<Option<SystemSight>>>);
+        impl SystemSettingsHost for Ready {
+            fn poll(&mut self) -> Option<SystemSight> {
+                self.0.borrow_mut().take()
+            }
+        }
+        let dir = sandbox("system-first-frame");
+        t::set_sight(false, false);
+        // The toolbar's lettering with high contrast; without it, it is not white.
+        let lettering = egui::Color32::WHITE;
+        assert_ne!(t::TEXT(), lettering);
+        // The colours of the toolbar's lettering in the frame just drawn. (Lettering in white is
+        // high contrast's alone; some displays keep their colour in both.)
+        let toolbar = |h: &egui_kittest::Harness<'_, LoopcraftApp>| -> Vec<egui::Color32> {
+            h.output()
+                .shapes
+                .iter()
+                .filter_map(|clipped| match &clipped.shape {
+                    egui::Shape::Text(text) if text.pos.y < t::TOOLBAR_H => Some(text.galley.job.sections.iter().map(|s| s.format.color).collect::<Vec<_>>()),
+                    _ => None,
+                })
+                .flatten()
+                .collect()
+        };
+        let all = SystemSight { high_contrast: Some(true), text_scale: Some(1.5), reduce_motion: Some(true), text_scale_in_window: false };
+
+        // Known before the app starts (as a browser's preferences are): the first frame drawn
+        // already has the scale and the contrast.
+        let says = Rc::new(RefCell::new(Some(all)));
+        let ready = Ready(says.clone());
+        let harness = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0));
+        let mut h =
+            harness.build_eframe(|cc| LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(ready)).with_context(&cc.egui_ctx));
+        while h.output().shapes.is_empty() {
+            h.step();
+        }
+        let first = toolbar(&h);
+        assert!(h.ctx.zoom_factor() == 1.5 && t::high_contrast() && !t::eases() && first.contains(&lettering), "first frame: {first:?}");
+        drop(h);
+        // The very first pass, as a window host runs it: the window (1400×900 pixels at one pixel
+        // a point) is measured at the zoom the app has before it, and the workspace is laid out
+        // in exactly that, at the scale: nothing beyond the window's right edge.
+        t::set_sight(false, false);
+        let ctx = egui::Context::default();
+        let says = Rc::new(RefCell::new(Some(all)));
+        let mut app = LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(Ready(says))).with_context(&ctx);
+        assert_eq!(ctx.zoom_factor(), 1.5, "set before the window is first measured");
+        let window = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 900.0) / ctx.zoom_factor());
+        ctx.begin_pass(egui::RawInput { screen_rect: Some(window), ..Default::default() });
+        let content = ctx.content_rect();
+        let mut ui = egui::Ui::new(ctx.clone(), egui::Id::new("first pass"), egui::UiBuilder::new().max_rect(content));
+        app.frame(&mut ui);
+        let mut output = ctx.end_pass();
+        output.textures_delta.clear();
+        assert!((content.width() - 1400.0 / 1.5).abs() < 0.5 && (content.height() - 600.0).abs() < 0.5, "the first pass was laid out in {content:?}");
+        let widest = output.shapes.iter().map(|shape| shape.clip_rect.max.x).fold(0.0, f32::max);
+        assert!(widest > 0.0 && widest <= window.max.x + 0.5, "drawn to x = {widest}, the window ends at {}", window.max.x);
+        assert!(t::high_contrast());
+
+        // Arriving during the first pass, after the window was measured for it (the system's
+        // settings are read on a thread of their own): that pass draws nothing, and the next,
+        // measured at the new scale, is the first to draw the workspace, laid out in it.
+        t::set_sight(false, false);
+        let ctx = egui::Context::default();
+        let says = Rc::new(RefCell::new(None));
+        let mut app = LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(Ready(says.clone()))).with_context(&ctx);
+        let pass = |app: &mut LoopcraftApp, arriving: Option<SystemSight>| {
+            let window = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1400.0, 900.0) / ctx.zoom_factor());
+            ctx.begin_pass(egui::RawInput { screen_rect: Some(window), ..Default::default() });
+            *says.borrow_mut() = arriving;
+            let (content, ppp) = (ctx.content_rect(), ctx.pixels_per_point());
+            let mut ui = egui::Ui::new(ctx.clone(), egui::Id::new("pass"), egui::UiBuilder::new().max_rect(content));
+            app.frame(&mut ui);
+            let mut output = ctx.end_pass();
+            output.textures_delta.clear();
+            let widest = output.shapes.iter().map(|shape| shape.clip_rect.max.x).fold(0.0, f32::max);
+            (content, ppp, widest, window)
+        };
+        let (_, ppp, widest, _) = pass(&mut app, Some(all));
+        assert!(ppp == 1.0 && widest == 0.0, "the first pass, laid out at 100%, drew to x = {widest}");
+        let (content, ppp, widest, window) = pass(&mut app, None);
+        assert!(ppp == 1.5 && (content.width() - 1400.0 / 1.5).abs() < 0.5 && (content.height() - 600.0).abs() < 0.5, "{content:?} at {ppp}");
+        assert!(widest > 0.0 && widest <= window.max.x + 0.5 && t::high_contrast(), "drawn to x = {widest}, the window ends at {}", window.max.x);
+
+        // Arriving later: the frame that begins with it draws with it.
+        t::set_sight(false, false);
+        let says = Rc::new(RefCell::new(None));
+        let ready = Ready(says.clone());
+        let harness = egui_kittest::Harness::builder().with_size(vec2(1400.0, 900.0));
+        let mut h = harness.build_eframe(|_| LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(ready)));
+        for _ in 0..3 {
+            h.step();
+        }
+        assert!(!t::high_contrast());
+        *says.borrow_mut() = Some(SystemSight { text_scale: None, ..all });
+        h.step();
+        assert!(t::high_contrast() && !t::eases());
+        let toolbar_text = toolbar(&h);
+        assert!(toolbar_text.contains(&lettering), "toolbar lettering: {toolbar_text:?}");
+        t::set_sight(false, false);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_workspace_waits_for_the_systems_first_answer_for_a_moment_at_most() {
+        /// Reads on a thread of its own, as the desktop's does: waiting until its first answer.
+        struct Late(Rc<RefCell<Option<SystemSight>>>, bool);
+        impl SystemSettingsHost for Late {
+            fn poll(&mut self) -> Option<SystemSight> {
+                let answer = self.0.borrow_mut().take();
+                self.1 |= answer.is_some();
+                answer
+            }
+            fn waiting(&self) -> bool {
+                !self.1
+            }
+        }
+        let dir = sandbox("system-late");
+        // A frame at input time `time` on a window whose own scale is `native`: its pixels per
+        // point, and whether the workspace was drawn.
+        let pass = |app: &mut LoopcraftApp, ctx: &egui::Context, time: f64, native: f32| {
+            let mut input = egui::RawInput { time: Some(time), ..egui::RawInput::default() };
+            input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(native);
+            ctx.begin_pass(input);
+            let mut ui = egui::Ui::new(ctx.clone(), egui::Id::new("pass"), egui::UiBuilder::new().max_rect(ctx.content_rect()));
+            app.frame(&mut ui);
+            let ppp = ctx.pixels_per_point();
+            let mut output = ctx.end_pass();
+            output.textures_delta.clear();
+            (ppp, !output.shapes.is_empty())
+        };
+
+        // The answer comes after the first frames would have been drawn: none of them is, and the
+        // first drawn has the scale and the contrast.
+        t::set_sight(false, false);
+        let ctx = egui::Context::default();
+        let says = Rc::new(RefCell::new(None));
+        let mut app = LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(Late(says.clone(), false))).with_context(&ctx);
+        for time in [0.0, 0.1, 0.2] {
+            assert!(!pass(&mut app, &ctx, time, 1.0).1, "drawn at {time} s, before the answer");
+        }
+        *says.borrow_mut() = Some(SystemSight { high_contrast: Some(true), text_scale: Some(1.5), reduce_motion: Some(true), text_scale_in_window: false });
+        let drawn = [0.3, 0.4].map(|time| pass(&mut app, &ctx, time, 1.0)).into_iter().find(|(_, drawn)| *drawn);
+        assert_eq!(drawn, Some((1.5, true)));
+        assert!(t::high_contrast() && !t::eases());
+
+        // On an X11 desktop whose window scale carries a text size of 200%, set to 100% here: the
+        // first frame drawn is at 100%, not twice that.
+        app.exec("options.set", json!({"ui_scale": 1.0, "high_contrast": null, "reduce_motion": null}));
+        t::set_sight(false, false);
+        let ctx = egui::Context::default();
+        let says = Rc::new(RefCell::new(None));
+        let mut app = LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(Late(says.clone(), false))).with_context(&ctx);
+        assert!(!pass(&mut app, &ctx, 0.0, 2.0).1);
+        *says.borrow_mut() = Some(SystemSight { text_scale: Some(2.0), text_scale_in_window: true, ..SystemSight::default() });
+        let drawn = [0.1, 0.2].map(|time| pass(&mut app, &ctx, time, 2.0)).into_iter().find(|(_, drawn)| *drawn);
+        assert_eq!(drawn, Some((1.0, true)));
+
+        // A reader that never answers holds the workspace back for a moment, not for good.
+        let ctx = egui::Context::default();
+        let mut app =
+            LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(Late(Rc::new(RefCell::new(None)), false))).with_context(&ctx);
+        assert!(!pass(&mut app, &ctx, 5.0, 1.0).1);
+        assert!(!pass(&mut app, &ctx, 5.0 + FIRST_ANSWER_SECS / 2.0, 1.0).1);
+        assert!(pass(&mut app, &ctx, 5.0 + FIRST_ANSWER_SECS, 1.0).1);
+        assert!(pass(&mut app, &ctx, 6.0 + FIRST_ANSWER_SECS, 1.0).1);
+        app.exec("options.set", json!({"ui_scale": null}));
+        t::set_sight(false, false);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn the_settle_wait_starts_again_for_each_new_candidate_base() {
+        let mut scale = WindowScale::default();
+        // Text at 100% on a window at 1:1.
+        assert_eq!(text_in_window(Some(1.0), 1.0, 0.0, &mut scale), 1.0);
+        // The window's scale looks like a base of 2 for most of the wait, then like 3: the wait
+        // for 3 starts when it shows, so neither is taken before its own wait is over.
+        assert_eq!(text_in_window(Some(2.0), 1.0, 1.0, &mut scale), 2.0);
+        assert_eq!(text_in_window(Some(2.0), 1.0, 1.0 + SETTLE_SECS * 0.9, &mut scale), 2.0);
+        assert_eq!(text_in_window(Some(3.0), 1.0, 1.0 + SETTLE_SECS, &mut scale), 3.0);
+        assert_eq!(text_in_window(Some(3.0), 1.0, 1.0 + SETTLE_SECS * 1.5, &mut scale), 3.0);
+        assert_eq!(scale.base, Some(1.0));
+        // Its own wait over, the base is 3, and the window carries the text size read.
+        assert_eq!(text_in_window(Some(3.0), 1.0, 1.0 + SETTLE_SECS * 2.0, &mut scale), 1.0);
+        assert_eq!(scale, WindowScale { base: Some(3.0), candidate: None });
+    }
+
+    #[test]
+    fn a_frame_is_drawn_from_one_answer_of_the_system_and_the_zoom_keys_are_left_alone() {
+        /// Answers from a queue, one entry a call, and counts the calls.
+        struct Queue(Rc<RefCell<(Vec<Option<SystemSight>>, usize)>>);
+        impl SystemSettingsHost for Queue {
+            fn poll(&mut self) -> Option<SystemSight> {
+                let mut queue = self.0.borrow_mut();
+                queue.1 += 1;
+                if queue.0.is_empty() { None } else { queue.0.remove(0) }
+            }
+        }
+        let dir = sandbox("system-one-answer");
+        t::set_sight(false, false);
+        let ctx = egui::Context::default();
+        let queue = Rc::new(RefCell::new((Vec::new(), 0)));
+        let mut app = LoopcraftApp::new(loopcraft_engine::Session::default()).with_system_settings(Box::new(Queue(queue.clone()))).with_context(&ctx);
+        // The Settings window is open: it is drawn after the workspace, from the same answer.
+        app.session.view.settings = Some(Tab::General);
+        let pass = |app: &mut LoopcraftApp, events: Vec<egui::Event>| {
+            ctx.begin_pass(egui::RawInput { events, ..Default::default() });
+            let mut ui = egui::Ui::new(ctx.clone(), egui::Id::new("pass"), egui::UiBuilder::new().max_rect(ctx.content_rect()));
+            app.frame(&mut ui);
+            ctx.end_pass().textures_delta.clear();
+        };
+        pass(&mut app, Vec::new());
+        // Nothing as the frame begins; high contrast if asked again later in it.
+        let contrast = SystemSight { high_contrast: Some(true), ..SystemSight::default() };
+        *queue.borrow_mut() = (vec![None, Some(contrast)], 0);
+        pass(&mut app, Vec::new());
+        assert_eq!(queue.borrow().1, 1, "asked once a frame");
+        assert!(!t::high_contrast(), "nothing changed as the frame began");
+        *queue.borrow_mut() = (vec![Some(contrast)], 0);
+        pass(&mut app, Vec::new());
+        assert!(t::high_contrast());
+
+        // Ctrl and plus, or Ctrl and 0, do not change the scale behind the setting's back.
+        let zoom = ctx.zoom_factor();
+        let ctrl = egui::Modifiers::CTRL | egui::Modifiers::COMMAND;
+        for key in [egui::Key::Plus, egui::Key::Equals, egui::Key::Num0, egui::Key::Minus] {
+            let stroke = |pressed| egui::Event::Key { key, physical_key: None, pressed, repeat: false, modifiers: ctrl };
+            pass(&mut app, vec![egui::Event::ModifiersChanged(ctrl), stroke(true), stroke(false)]);
+            pass(&mut app, Vec::new());
+        }
+        assert_eq!(ctx.zoom_factor(), zoom);
+        t::set_sight(false, false);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

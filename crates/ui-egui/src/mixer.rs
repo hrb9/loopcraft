@@ -739,12 +739,16 @@ fn empty_slot(app: &mut LoopcraftApp, ui: &Ui, p: &egui::Painter, insert: usize,
             picked = Some(("mixer.pasteEffect", json!({"insert": insert})));
         }
         ui.separator();
-        let edit = ui.add(
-            egui::TextEdit::singleline(&mut app.mixer.search)
-                .horizontal_align(if crate::i18n::is_rtl() { egui::Align::Max } else { egui::Align::Min })
-                .hint_text(crate::i18n::display(crate::i18n::tl!("Search effects…")).into_owned())
-                .desired_width(150.0)
-                .char_limit(40),
+        let edit = crate::i18n::singleline_edit(
+            ui,
+            &mut app.mixer.search,
+            crate::i18n::SingleLineEdit {
+                desired_width: 150.0,
+                hint_text: crate::i18n::tl!("Search effects…"),
+                horizontal_align: if crate::i18n::is_rtl() { egui::Align::Max } else { egui::Align::Min },
+                char_limit: 40,
+                ..Default::default()
+            },
         );
         app.register(&format!("{menu}.search"), edit.rect);
         // The caret stays in the search box: the list is typed into, then clicked.

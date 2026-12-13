@@ -404,18 +404,20 @@ fn overlay(app: &mut LoopcraftApp, ctx: &egui::Context) {
         } else {
             egui::Layout::left_to_right(egui::Align::Center)
         }));
-        let edit = egui::TextEdit::singleline(&mut app.session.view.tools.search).char_limit(views::MAX_SEARCH).horizontal_align(if rtl {
-            egui::Align::Max
-        } else {
-            egui::Align::Min
-        });
-        let edit = typed.add(
-            edit.frame(egui::Frame::NONE)
-                .margin(0.0)
-                .hint_text(crate::i18n::display(crate::i18n::tl!("Search…")).into_owned())
-                .font(t::font(13.0))
-                .text_color(t::TEXT())
-                .desired_width(field.width()),
+        let edit = crate::i18n::singleline_edit(
+            &mut typed,
+            &mut app.session.view.tools.search,
+            crate::i18n::SingleLineEdit {
+                desired_width: field.width(),
+                font: Some(t::font(13.0)),
+                text_color: Some(t::TEXT()),
+                hint_text: crate::i18n::tl!("Search…"),
+                frame: false,
+                margin: vec2(0.0, 0.0),
+                horizontal_align: if rtl { egui::Align::Max } else { egui::Align::Min },
+                char_limit: views::MAX_SEARCH,
+                ..Default::default()
+            },
         );
         app.register("picker.search", edit.rect);
         // The caret stays in the search box: a picker is typed into, then clicked.

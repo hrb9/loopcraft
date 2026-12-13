@@ -109,9 +109,22 @@ fn prompt(app: &mut LoopcraftApp, ui: &mut Ui, well: Rect, typed: &mut Typed, op
     let inside = well.shrink2(vec2(8.0, 0.0));
     let mut line = ui.new_child(egui::UiBuilder::new().max_rect(inside).layout(egui::Layout::left_to_right(egui::Align::Center)));
     // (Tab completes here: it does not take the caret on to the next control.)
-    let edit = egui::TextEdit::singleline(&mut typed.text).id(id).frame(egui::Frame::NONE).margin(0.0).lock_focus(true);
-    let edit = edit.char_limit(loopcraft_engine::scripts::MAX_BYTES);
-    let edit = line.add(edit.hint_text("transport.tempo {\"bpm\": 128}").font(t::font(13.0)).text_color(t::TEXT()).desired_width(inside.width()));
+    let edit = crate::i18n::singleline_edit(
+        &mut line,
+        &mut typed.text,
+        crate::i18n::SingleLineEdit {
+            id: Some(id),
+            desired_width: inside.width(),
+            font: Some(t::font(13.0)),
+            text_color: Some(t::TEXT()),
+            hint_text: "transport.tempo {\"bpm\": 128}",
+            frame: false,
+            margin: vec2(0.0, 0.0),
+            char_limit: loopcraft_engine::scripts::MAX_BYTES,
+            lock_focus: true,
+            ..Default::default()
+        },
+    );
     app.register("scripts.prompt", edit.rect);
     if edit.hovered() {
         app.hint = crate::i18n::tl!("Type a command and its JSON parameters, or a line of a script; Enter runs it").into();

@@ -4,6 +4,8 @@
 //! well ([`sunken`]) a fill with an outline a little darker, and only what is on is lit, in the
 //! accent, lighter towards the top ([`lit`]).
 
+use std::borrow::Cow;
+
 use egui::accesskit::{Node, Role};
 use egui::{Align2, Color32, Pos2, Rect, Response, Sense, Shape, Stroke, StrokeKind, Ui, pos2, vec2};
 use loopcraft_project::Rgb;
@@ -203,8 +205,107 @@ pub fn submenu(app: &mut LoopcraftApp, ui: &Ui, id: &str, label: &str, entry: &R
 /// clicked); register it with [`submenu`].
 pub fn sub_menu(ui: &mut Ui, label: &str, content: impl FnOnce(&mut Ui)) -> Response {
     let entry = menu_row(ui, MenuRow::new(label).sub(), Sense::click());
-    egui::containers::menu::SubMenu::new().show(ui, &entry, content);
+    if crate::i18n::is_rtl() {
+        show_rtl_submenu(ui, &entry, content);
+    } else {
+        egui::containers::menu::SubMenu::new().show(ui, &entry, content);
+    }
     entry
+}
+
+fn show_rtl_submenu(ui: &Ui, button_response: &Response, content: impl FnOnce(&mut Ui)) {
+    use egui::containers::menu::{MenuConfig, MenuState, SubMenu};
+    let frame = egui::Frame::menu(ui.style());
+    let id = SubMenu::id_from_widget_id(button_response.id);
+    let (open_item, menu_id) = MenuState::from_ui(ui, |state, stack| (state.open_item, stack.id));
+    let parent_config = MenuConfig::find(ui);
+    let mut menu_config = MenuConfig::new();
+    menu_config.close_behavior = parent_config.close_behavior;
+    menu_config.style = parent_config.style;
+    let Some(menu_root_response) = ui.ctx().read_response(menu_id) else {
+        return;
+    };
+    let hover_pos = ui.ctx().pointer_hover_pos();
+    let menu_rect = menu_root_response.rect - frame.total_margin();
+    let is_hovering_menu = hover_pos.is_some_and(|pos| ui.ctx().layer_id_at(pos) == Some(menu_root_response.layer_id) && menu_rect.contains(pos));
+
+    let is_any_open = open_item.is_some();
+    let mut is_open = open_item == Some(id);
+    let was_open = is_open;
+    let mut set_open = None;
+    let button_rect = button_response.rect.expand2(ui.style().spacing.item_spacing / 2.0);
+    let is_hovered = hover_pos.is_some_and(|pos| button_rect.contains(pos));
+
+    let clicked = button_response.clicked();
+    let clicked_by_pointer = button_response.clicked_by(egui::PointerButton::Primary);
+    if ui.is_enabled() && is_open && clicked && !clicked_by_pointer {
+        set_open = Some(false);
+        is_open = false;
+    }
+    if ui.is_enabled() && ((!was_open && clicked) || (is_hovered && !is_any_open)) {
+        set_open = Some(true);
+        is_open = true;
+        MenuState::from_id(ui.ctx(), menu_id, |state| {
+            state.open_item = None;
+        });
+    }
+
+    let gap = frame.total_margin().sum().x / 2.0 + 2.0;
+    let mut response = button_response.clone();
+    response.interact_rect = response.interact_rect.expand2(vec2(0.0, frame.total_margin().sum().y / 2.0));
+
+    let popup_response = egui::Popup::from_response(&response)
+        .id(id)
+        .open(is_open)
+        .align(egui::RectAlign::LEFT_START)
+        .layout(egui::Layout::top_down_justified(egui::Align::Min))
+        .gap(gap)
+        .style(menu_config.style.clone())
+        .frame(frame)
+        .close_behavior(egui::PopupCloseBehavior::IgnoreClicks)
+        .info(egui::UiStackInfo::new(egui::UiKind::Menu).with_tag_value(MenuConfig::MENU_CONFIG_TAG, menu_config.clone()))
+        .show(|ui| {
+            if button_response.clicked() || button_response.is_pointer_button_down_on() {
+                ui.ctx().move_to_top(ui.layer_id());
+            }
+            content(ui);
+        });
+
+    if let Some(popup_response) = &popup_response {
+        let is_deepest_submenu = MenuState::is_deepest_open_sub_menu(ui.ctx(), id);
+        let clicked_outside = is_deepest_submenu && popup_response.response.clicked_elsewhere() && menu_root_response.clicked_elsewhere();
+        let clicked_inside = is_deepest_submenu
+            && !button_response.clicked()
+            && response.ctx.input(|i| i.pointer.any_click())
+            && hover_pos.is_some_and(|pos| popup_response.response.interact_rect.contains(pos));
+        let click_close = match menu_config.close_behavior {
+            egui::PopupCloseBehavior::CloseOnClick => clicked_outside || clicked_inside,
+            egui::PopupCloseBehavior::CloseOnClickOutside => clicked_outside,
+            egui::PopupCloseBehavior::IgnoreClicks => false,
+        };
+        if click_close {
+            set_open = Some(false);
+            ui.close();
+        }
+        let is_moving_towards_rect = ui.input(|i| i.pointer.is_moving_towards_rect(&popup_response.response.rect));
+        if is_moving_towards_rect {
+            ui.request_repaint();
+        }
+        if is_open && !is_hovered && !popup_response.response.contains_pointer() && !is_moving_towards_rect && is_hovering_menu {
+            set_open = Some(false);
+        }
+        if popup_response.response.should_close() {
+            ui.close();
+        }
+        if ui.will_parent_close() {
+            ui.data_mut(|data| data.remove_by_type::<MenuState>());
+        }
+    }
+    if let Some(set_open) = set_open {
+        MenuState::from_id(ui.ctx(), menu_id, |state| {
+            state.open_item = set_open.then_some(id);
+        });
+    }
 }
 
 /// What a menu row shows before its label: nothing, a tick (when on) or a radio dot.
@@ -223,11 +324,12 @@ pub struct MenuRow<'a> {
     pub mark: Mark,
     /// It opens a submenu: an arrow at its right end.
     pub sub: bool,
+    pub a11y_label: Option<Cow<'a, str>>,
 }
 
 impl<'a> MenuRow<'a> {
     pub fn new(label: impl Into<egui::WidgetText>) -> Self {
-        MenuRow { label: label.into(), shortcut: "", mark: Mark::None, sub: false }
+        MenuRow { label: label.into(), shortcut: "", mark: Mark::None, sub: false, a11y_label: None }
     }
 
     pub fn shortcut(self, shortcut: &'a str) -> Self {
@@ -240,6 +342,10 @@ impl<'a> MenuRow<'a> {
 
     pub fn sub(self) -> Self {
         MenuRow { sub: true, ..self }
+    }
+
+    pub fn a11y_label(self, label: impl Into<Cow<'a, str>>) -> Self {
+        MenuRow { a11y_label: Some(label.into()), ..self }
     }
 }
 
@@ -294,10 +400,11 @@ pub fn menu_row(ui: &mut Ui, row: MenuRow<'_>, sense: Sense) -> Response {
     let pad = if row.sub { MENU_SHORTCUT_PAD.0 } else { MENU_SHORTCUT_PAD.1 };
     let wide = MENU_LABEL_X + label.size().x + MENU_LABEL_CLIP + shortcut.as_ref().map_or(0.0, |s| s.size().x + pad);
     let (rect, resp) = ui.allocate_at_least(vec2(wide, MENU_ROW_H), sense);
+    let a11y_text = row.a11y_label.as_deref().unwrap_or(&logical_text);
     let enabled = ui.is_enabled();
     resp.widget_info(|| match row.mark {
-        Mark::Tick(on) | Mark::Radio(on) => egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, &logical_text),
-        Mark::None => egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, &logical_text),
+        Mark::Tick(on) | Mark::Radio(on) => egui::WidgetInfo::selected(egui::WidgetType::Button, enabled, on, a11y_text),
+        Mark::None => egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, a11y_text),
     });
     if !ui.is_rect_visible(rect) {
         return resp;

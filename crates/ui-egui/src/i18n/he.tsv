@@ -75,6 +75,7 @@
 	A (Hz)	A (Hz)
 	A click on every beat while playing	נקישת מטרונום בכל פעימה בזמן הניגון
 	A project of its own, channels and clips added to this one, or notes for the selected channel in the selected pattern	פרויקט נפרד, ערוצים וקליפים שנוספו לפרויקט זה, או תווים עבור הערוץ הנבחר בתבנית הנבחרת
+	A render is still running in the background.	תהליך רינדור עדיין פועל ברקע.
 	A swung lo-fi beat: worn keys, strings and vinyl hiss	מקצב Lo-Fi בסווינג: קלידים חמים, מיתרים ורחש ויניל
 	A trace of noise that hides the rounding to 16 bits	עקבת רעש קלה שמסתירה את העיגול ל-16 סיביות
 	ARR	עיבוד
@@ -200,6 +201,7 @@
 	Bass Line	קו בס
 	Beat	פעימה
 	Beats a cycle	פעימות למחזור
+	Beats, patterns and songs. Free and open source,	מקצבים, תבניות ושירים. קוד פתוח ובחינם,
 	Bend range	טווח כיפוף
 	Bend the pitch	כיפוף גובה הצליל
 	Bit depth	עומק סיביות
@@ -207,6 +209,7 @@
 	Bitrate	קצב סיביות
 	Bits	סיביות
 	Blend recorded notes	מיזוג תווים מוקלטים
+	Blend recorded notes: a new take adds to the notes already there	שילוב תווים מוקלטים: טייק חדש מתווסף לתווים שכבר קיימים
 	Blues	בלוז
 	Body	גוף
 	Brightness	בהירות
@@ -229,6 +232,7 @@
 	CENTS	סנטים
 	CHANNEL	ערוץ
 	Cancel	ביטול
+	Cancel job	ביטול המשימה
 	Cancel recording	ביטול הקלטה
 	Cancel render job	ביטול משימת רינדור
 	Ceiling (dB)	תקרה (dB)
@@ -261,6 +265,7 @@
 	Charcoal	פחם
 	Check again	בדיקה חוזרת
 	Check for Updates	בדיקת עדכונים
+	Check for Updates…	בדיקת עדכונים…
 	Check script	בדיקת סקריפט
 	Choose	בחירה
 	Choose the folder the processed files go into: never the folder they come from	בחירת תיקיית היעד לקבצים המעובדים: לא תיקיית המקור
@@ -281,6 +286,7 @@
 	Claw machine	מכונת טפרים
 	Clear	ניקוי
 	Clear layer	ניקוי שכבה
+	Clear list	ניקוי הרשימה
 	Clear log	ניקוי יומן
 	Clear loop region	ניקוי אזור לופ
 	Clear notes in this pattern	ניקוי התווים בתבנית זו
@@ -315,6 +321,7 @@
 	Close all unfocused windows	סגירת כל החלונות הלא-ממוקדים
 	Close all windows	סגירת כל החלונות
 	Close the settings	סגירת ההגדרות
+	Close this window	סגירת חלון זה
 	Close up	סגירה
 	Close without changing the clips (Escape)	סגירה ללא שינוי הקליפים (Escape)
 	Close without changing the notes (Escape)	סגירה ללא שינוי התווים (Escape)
@@ -336,13 +343,17 @@
 	Consolidate to audio	איחוד לשמע
 	Contended blocks	בלוקים מעוכבים
 	Contended blocks: blocks left silent because the engine was held; it stands still on a healthy engine	בלוקים מעוכבים: בלוקים שנותרו שקטים עקב עיכוב במנוע; נשאר יציב במנוע תקין
+	Contributor credits unavailable	נתוני התורמים אינם זמינים
+	Contributors	תורמים
 	Controller moved	בקר הוזז
 	Converts the whole sample to the rate chosen	ממיר את כל הדגימה לקצב הדגימה שנבחר
 	Convolution Reverb	הידהוד קונבולוציה
 	Copies the selection into the editor's clipboard, for this sample or another (Ctrl+C)	העתקת הבחירה ללוח העורך, לדגימה זו או לאחרת (Ctrl+C)
+	Copies the version, the system and the state of the audio engine, for a bug report	העתקת הגרסה, פרטי המערכת ומצב מנוע השמע לצורך דיווח על תקלה
 	Copy	העתקה
 	Copy automation points	העתקת נקודות אוטומציה
 	Copy clips	העתקת קליפים
+	Copy diagnostics	העתקת נתוני אבחון
 	Copy effect	העתקת אפקט
 	Copy mixer track state	העתקת מצב ערוץ מיקסר
 	Copy pad	העתקת משטח
@@ -350,6 +361,7 @@
 	Copy steps	העתקת צעדים
 	Copy time	העתקת טווח זמן
 	Copy value	העתקת ערך
+	Counting in: recording starts after one bar	ספירה מוקדמת: ההקלטה מתחילה לאחר תיבה אחת
 	Cowbell	פעמון פרה
 	Crackle	פצפוץ
 	Create automation clip	יצירת קליפ אוטומציה
@@ -368,6 +380,7 @@
 	Cut by	חיתוך על ידי
 	Cut clips	גזירת קליפים
 	Cut part	חלק לחיתוך
+	Cut the selected notes	גזירת התווים הנבחרים
 	Cut time	גזירת טווח זמן
 	Cutoff	תדר חיתוך
 	Cuts the selection out and closes the gap	גזירת הבחירה וסגירת הרווח
@@ -414,18 +427,26 @@
 	Detune	הסטת כוונון (Detune)
 	Device default	ברירת מחדל של ההתקן
 	Diagnostics	אבחון
+	Diagnostics copied	נתוני האבחון הועתקו
 	Dim	מוקטן
+	Discard	התעלמות
 	Discard recovered work	מחיקת עבודה ששוחזרה
 	Dismiss	סגירה
 	Distortion	עיוות (Distortion)
 	Dither	דיתור (Dither)
+	Dock	עיגון
 	Dock all windows	עיגון כל החלונות
+	Dock this window	עיגון חלון זה
 	Dom7	דומיננט שביעית
+	Don't save	לא לשמור
 	Dorian	דורי
 	Down	מטה
 	Downsample	הפחתת קצב דגימה
+	Drag the window's edges to resize it; float or close it at the right	גרירת שולי החלון משנה את גודלו; הצפה או סגירה בקצה הכותרת
 	Drag to change, click to type a value	גרירה לשינוי, לחיצה להזנת ערך
 	Drag to draw the samples (over one channel, or every one when they are summed)	גרירה לציור הדגימות (מעל ערוץ אחד, או מעל כולם בעת סיכום)
+	Drag to resize the browser	גרירה לשינוי גודל הדפדפן
+	Drag to resize the panels	גרירה לשינוי גודל החלוניות
 	Drag to select, click to put the cursor there, double-click to select everything. Scroll to move along, Ctrl+scroll to zoom	גרירה לבחירה, לחיצה להצבת הסמן, לחיצה כפולה לבחירת הכול. גלילה להזזה, Ctrl+גלילה לתצוגת זום
 	Drag: frequency and gain. Wheel or Shift+drag: Q. Double-click: reset the band	גרירה: תדר והגבר. גלגלת או Shift+גרירה: Q. לחיצה כפולה: איפוס הפס
 	Draw a gain envelope over the sample: click to add a point, drag one to move it, right-click to remove it	ציור מעטפת הגבר מעל הדגימה: לחיצה להוספת נקודה, גרירה להזזה, לחיצה ימנית להסרה
@@ -505,6 +526,7 @@
 	Exit	יציאה
 	Exponential	מעריכי
 	Export	ייצוא
+	Export the song as a WAV file	ייצוא השיר כקובץ WAV
 	Export…	ייצוא…
 	External clock	שעון חיצוני
 	FIT	התאם
@@ -552,9 +574,15 @@
 	Flip	היפוך
 	Flip automation	היפוך אוטומציה
 	Flip notes	היפוך תווים
+	Float	הצפה
+	Float this window	הצפת חלון זה
 	Flutter	ריפרוף (Flutter)
 	Folder: click to open or close it, right-click to rescan it or process its audio files	תיקייה: לחיצה לפתיחה או סגירה, לחיצה ימנית לסריקה מחדש או לעיבוד קובצי השמע
 	Follow external MIDI clock	מעקב אחר שעון MIDI חיצוני
+	Follow system ({pct}%)	לפי המערכת ({pct}%)
+	Follow system for {name}	מעקב אחר הגדרת המערכת עבור {name}
+	Follow system: off	מעקב אחר המערכת: כבוי
+	Follow system: on	מעקב אחר המערכת: פעיל
 	Follow the playhead: scroll along while the song plays	מעקב אחר סמן הניגון: גלילה שוטפת בעת ניגון השיר
 	Forget the commands listed here	מחיקת הפקודות הרשומות כאן
 	Forget the lines listed here	מחיקת השורות הרשומות כאן
@@ -600,6 +628,7 @@
 	Height	גובה
 	Help	עזרה
 	Help index	מפתח העזרה
+	Help: the manual	עזרה: מדריך למשתמש
 	Hide	הסתרה
 	High	גבוה
 	High (dB)	גבוהים (dB)
@@ -674,6 +703,7 @@
 	Instruments	כלים
 	Interface language	שפת הממשק
 	Interface scale	קנה מידת ממשק
+	Interface scale: the size of everything on screen; Follow system takes the operating system's text size	קנה מידת ממשק: גודל כל הרכיבים במסך; האפשרות ״לפי המערכת״ משתמשת בגודל הטקסט של מערכת ההפעלה
 	Interpolation	אינטרפולציה
 	Into pattern	אל תוך תבנית
 	Inversion	היפוך אקורד
@@ -693,6 +723,7 @@
 	Keep the lines typed that ran, or the macro just recorded, as one of your scripts	שמירת השורות שהוקלדו והופעלו, או המאקרו שהוקלט, כאחד הסקריפטים
 	Keep the rate	שמירת הקצב
 	Keep the riff: one step to undo	שמירת הריף: צעד ביטול אחד
+	Keep working	המשך עבודה
 	Keeps the selection and drops the rest	שמירת הבחירה והסרת השאר
 	Key	קליד
 	Key high	קליד עליון
@@ -717,6 +748,7 @@
 	Language	שפה
 	Large	גדול
 	Last tweaked	שינוי אחרון
+	Last tweaked: {label} (right-click a control to automate it or link a controller)	שונה לאחרונה: {label} (לחיצה ימנית על בקר מאפשרת אוטומציה או קישור לבקר)
 	Launch clip	הזנק קליפ
 	Launch quantisation	קוונטיזציית הזנק
 	Launch quantisation: the line a launch, a stop or a scene waits for	קוונטיזציית הזנק: הגבול שאליו ממתינים הזנק, עצירה או סצנה
@@ -791,9 +823,11 @@
 	Loop back from here	חזרה בלופ מכאן
 	Loop end	סוף לופ
 	Loop record	הקלטת לופ
+	Loop record: the pattern keeps looping while recording	הקלטה בלולאה: התבנית ממשיכה לחזור על עצמה בזמן ההקלטה
 	Loop region	אזור לופ
 	Loop start	תחילת לופ
 	Loop the time selection	הגדרת לופ מטווח הזמן הנבחר
+	LoopCraft did not close cleanly last time. The work that was not saved has been kept.	LoopCraft לא נסגרה כראוי בפעם הקודמת. העבודה שלא נשמרה נשמרה לשחזור.
 	LoopCraft on GitHub	LoopCraft ב-GitHub
 	LoopCraft website	אתר LoopCraft
 	Loudness	עוצמת שמע
@@ -824,6 +858,7 @@
 	MIDI pads: ch {ch}	משטחי MIDI: ערוץ {ch}
 	MIDI pads: off	משטחי MIDI: כבוי
 	MIDI settings	הגדרות MIDI
+	MIT OR Apache-2.0. The lettering is Roboto Condensed (SIL OFL 1.1).	רישיון MIT OR Apache-2.0. הגופן הוא Roboto Condensed (SIL OFL 1.1).
 	MOMENTARY	רגעי
 	MP3	MP3
 	MP3 file…	קובץ MP3…
@@ -843,8 +878,12 @@
 	Master	ראשי
 	Master effects	אפקטים ראשיים
 	Master pitch: {reading}. Drag to tune every instrument (audio clips keep theirs), double-click to reset	גובה צליל ראשי: {reading}. גרירה לכוונון כל הכלים (קליפי שמע שומרים על שלהם), לחיצה כפולה לאיפוס
+	Master volume	עוצמה ראשית
 	Master volume and pitch	עוצמה וגובה צליל ראשיים
 	Max poly	פוליפוניה מרבית
+	Maximise in workspace	הגדלה בסביבת העבודה
+	Maximise this window in the workspace	הגדלת חלון זה בסביבת העבודה
+	Maximize / restore	הגדלה / שחזור
 	Maximizer	מקסום עוצמה (Maximizer)
 	Measure audio	מדידת שמע
 	Merge with next	מיזוג עם הבא
@@ -858,6 +897,9 @@
 	Mid thresh (dB)	סף אמצע (dB)
 	Mid/high (Hz)	אמצע/גבוהים (Hz)
 	Min7	מינור שביעית
+	Minimise	מזעור
+	Minimise this window to its title bar, or restore it	מזעור חלון זה לשורת הכותרת שלו, או שחזורו
+	Minimize	מזעור
 	Minor	מינור
 	Mirror	שיקוף
 	Mix	מיזוג
@@ -941,6 +983,7 @@
 	New: Mixing	חדש: מיקס
 	New: Recording session	חדש: סשן הקלטה
 	New: Synth sketch	חדש: סקיצה לסינתיסייזר
+	Next pattern	התבנית הבאה
 	Next theme	ערכת הנושא הבאה
 	No audio: {error}	אין שמע: {error}
 	No audio\n{error}	אין שמע\n{error}
@@ -952,6 +995,7 @@
 	No instrument or effect has that in its name.	אין כלי או אפקט שצירוף זה מופיע בשמו.
 	No loop region is set: mark one in the playlist first	לא הוגדר אזור לופ: יש לסמן אזור ברשימת ההשמעה תחילה
 	No mixer track of this project has an effect.	באף ערוץ מיקסר בפרויקט זה אין אפקט.
+	No recent projects	אין פרויקטים אחרונים
 	No tags yet: tag a row from its menu	אין תגיות עדיין: ניתן לתייג שורה מתוך התפריט שלה
 	Noise	רעש
 	Noise & Tone	רעש וצליל טהור
@@ -965,6 +1009,7 @@
 	Note properties	מאפייני תו
 	Note properties: change by	מאפייני תווים: שינוי יחסי
 	Note tools: they act on the selection, else the time selection, else every note	כלי תווים: פועלים על הבחירה, בהיעדרה על בחירת הזמן, ואחרת על כל התווים
+	Nothing has been tweaked yet	טרם שונה דבר
 	Nothing has run yet. Run a line above, a script from Tools > Scripts, or record a macro there.	טרם הופעלה פקודה. ניתן להריץ שורה למעלה, סקריפט מתפריט כלים > סקריפטים, או להקליט שם מאקרו.
 	Nothing heard. Join output and input with a cable, or hold the microphone to the speaker.	לא נקלט צליל. יש לחבר את הפלט לקלט בכבל, או לקרב את המיקרופון לרמקול.
 	Nothing matches	אין התאמות
@@ -974,6 +1019,7 @@
 	Number the ruler in bars and beats at the song's tempo instead of seconds	מספור הסרגל בתיבות ופעימות לפי טמפו השיר במקום שניות
 	OGG	OGG
 	OGG file…	קובץ OGG…
+	OK	אישור
 	Octave	אוקטבה
 	Octave down (Ctrl+Down)	אוקטבה מטה (Ctrl+Down)
 	Octave up (Ctrl+Up)	אוקטבה מעלה (Ctrl+Up)
@@ -1037,6 +1083,7 @@
 	Output monitor, engine load and memory	מד פלט, עומס מנוע וזיכרון
 	Output: the device's sample rate and the size of the blocks it asks for	פלט: קצב הדגימה של ההתקן וגודל הבלוקים שהוא מבקש
 	Own carrier	נושא עצמאי
+	PAT	תבנית
 	PITCH (Hz)	גובה צליל (Hz)
 	PRESETS	ערכות מוכנות
 	Pad 1 Attack (s)	משטח 1: התקפה (שנ׳)
@@ -1234,8 +1281,10 @@
 	Path	נתיב
 	Pattern	תבנית
 	Pattern / song mode	מצב תבנית / שיר
+	Pattern / song mode (L)	מצב תבנית / שיר (L)
 	Pattern length: click for the next of auto, 1, 2, 4 and 8 bars; right-click to choose. Auto follows the notes	אורך תבנית: לחיצה למעבר בין אוטומטי, 1, 2, 4 ו-8 תיבות; לחיצה ימנית לבחירה. אוטומטי עוקב אחר התווים
 	Pattern selector	בורר תבניות
+	Pattern selector: click to pick. In the list, drag a pattern to another place, right-click it for more	בורר תבניות: לחיצה לבחירה. ברשימה, גרירה משנה את מיקום התבנית ולחיצה ימנית פותחת אפשרויות נוספות
 	Pattern: click to select it, or drag it onto the playlist	תבנית: לחיצה לבחירה, או גרירה אל רשימת ההשמעה
 	Pattern: click to select it, then click the grid to place it	תבנית: לחיצה לבחירה ואז לחיצה ברשת להצבה
 	Patterns	תבניות
@@ -1291,6 +1340,7 @@
 	Porta ms	גלישה (מילישנ׳)
 	Pos jitter	ריטוט מיקום
 	Position	מיקום
+	Position: where the playhead is, as bar, step and tick	מיקום: מיקום סמן הניגון לפי תיבה, צעד וטיק
 	Power	עוצמה
 	Pre-delay (ms)	קדם-השהיה (מילישנ׳)
 	Prepare for MIDI export	הכנה לייצוא MIDI
@@ -1304,6 +1354,7 @@
 	Preview audio file	תצוגה מקדימה לקובץ שמע
 	Preview note off	הפסקת תצוגת תו
 	Preview note on	השמעת תצוגת תו
+	Previous pattern	התבנית הקודמת
 	Process	עיבוד
 	Process every file, in the background: the originals are never written over	עיבוד כל הקבצים ברקע: קובצי המקור לעולם אינם נדרסים
 	Process folder	עיבוד תיקייה
@@ -1313,8 +1364,11 @@
 	Project as opened	הפרויקט כפי שנפתח
 	Project data files…	קובצי נתוני פרויקט…
 	Project info	פרטי פרויקט
+	Project info and file settings	פרטי הפרויקט והגדרות קובץ
 	Project picker	בורר פרויקט
 	Project settings	הגדרות פרויקט
+	Project settings: name the project	הגדרות פרויקט: מתן שם לפרויקט
+	Project title	כותרת הפרויקט
 	Properties and LFO…	מאפיינים ו-LFO…
 	Properties… (Alt+click a note)	מאפיינים… (Alt+לחיצה על תו)
 	Pulse	פעימה
@@ -1350,18 +1404,24 @@
 	Rate (Hz)	קצב (Hz)
 	Ratio	יחס
 	Read the preferences	קריאת ההעדפות
+	Recent	אחרונים
 	Recent projects	פרויקטים אחרונים
 	Record	הקלטה
 	Record audio input	הקלטת קלט שמע
+	Record audio input: recording takes the audio input into the playlist	הקלטת קלט שמע: ההקלטה מנתבת את קלט השמע אל רשימת ההשמעה
 	Record automation	הקלטת אוטומציה
 	Record macro	הקלטת מאקרו
 	Record notes	הקלטת תווים
 	Record the performance	הקלטת הביצוע
 	Record the performance: what is launched is written into the playlist where it plays, one undo step when recording stops	הקלטת הביצוע: מה שמוזנק נכתב לרשימת ההשמעה במקום שבו הוא מתנגן, כצעד ביטול אחד בסיום ההקלטה
+	Record: typing-keyboard and MIDI notes go into the playing pattern; with Options > Record audio input, the input is recorded into the playlist in song mode	הקלטה: תווים ממקלדת ההקלדה ומ-MIDI נכנסים לתבנית המתנגנת; עם אפשרויות > הקלטת קלט שמע, הקלט מוקלט לרשימת ההשמעה במצב שיר
 	Recording	הקלטה
 	Recording precount	ספירה מוקדמת להקלטה
+	Recording precount: a bar is counted in before recording	ספירה מוקדמת להקלטה: תיבה אחת נספרת לפני תחילת ההקלטה
 	Recording session	סשן הקלטה
+	Recover	שחזור
 	Recover unsaved work	שחזור עבודה שטרם נשמרה
+	Recover your work?	לשחזר את העבודה?
 	Recovery copy	עותק שחזור
 	Redo	ביצוע חוזר
 	Redo edit	ביצוע חוזר
@@ -1399,7 +1459,9 @@
 	Repair	תיקון
 	Repeat	חזרה
 	Repeats (0 = held)	חזרות (0 = מוחזק)
+	Replace	החלפה
 	Replace effect	החלפת אפקט
+	Replace preset?	להחליף את הערכה המוכנה?
 	Replace with	החלפה ב
 	Replaces the notes of {channel} in {pattern}	מחליף את התווים של {channel} בתוך {pattern}
 	Resample	שינוי קצב דגימה
@@ -1450,6 +1512,7 @@
 	S-curve	עקומת S
 	SEL	בחירה
 	SHORT-TERM	טווח קצר
+	SONG	שיר
 	Sample	דגימה
 	Sample cannot be played — the synthesised space plays	לא ניתן לנגן את הדגימה — המרחב המסונתז מתנגן
 	Sample not found — click to replace	הדגימה לא נמצאה — לחיצה להחלפה
@@ -1470,6 +1533,7 @@
 	Save preset…	שמירת ערכה מוכנה…
 	Save script	שמירת סקריפט
 	Save state…	שמירת מצב…
+	Save the project	שמירת הפרויקט
 	Save your work and stop running tasks before installing an update.	יש לשמור את העבודה ולעצור משימות פעילות לפני התקנת עדכון.
 	Saw	שן מסור
 	Saw / pulse	שן מסור / פולס
@@ -1558,6 +1622,7 @@
 	Show the whole sample	הצגת הדגימה כולה
 	Show this folder in the file manager	הצגת תיקייה זו במנהל הקבצים
 	Show this group on the toolbar	הצגת קבוצה זו בסרגל הכלים
+	Show this window in front of the others docked with it	הצגת חלון זה בקדמת החלונות המעוגנים איתו
 	Show this window when LoopCraft starts without a project	הצגת חלון זה כאשר LoopCraft נפתח ללא פרויקט
 	Show welcome on start	הצגת חלון פתיחה בהפעלה
 	Show what carries	הצגת אקורדים זמינים
@@ -1598,6 +1663,7 @@
 	Smoothing	החלקה
 	Snap	הצמדה
 	Snap to scale	הצמדה לסולם
+	Snap: what edits align to. Click for the next setting	הצמדה: היישור שאליו נצמדות פעולות העריכה. לחיצה עוברת להגדרה הבאה
 	Snare	סנר
 	Snare snap	נקישת סנר
 	Snare tone	צליל סנר
@@ -1605,10 +1671,12 @@
 	Solo	סולו
 	Solo playlist track	סולו רצועה ברשימת ההשמעה
 	Solo this mixer track alone	סולו בלעדי לערוץ מיקסר זה
+	Song	שיר
 	Song overview: drag the window to scroll, drag its edges to zoom, click elsewhere to centre there	מבט-על על השיר: גרירת החלונית לגלילה, גרירת קצותיה לשינוי זום, לחיצה למרכוז
 	Song position	מיקום בשיר
 	Song position slider	מחוון מיקום בשיר
 	Song position: click or drag (Alt: off the grid). Ctrl+drag sets the loop region, Shift+drag selects time (right-click it to cut, copy, paste or delete it); Ctrl+click and Shift+click clear them. Right-click adds a time marker	מיקום בשיר: לחיצה או גרירה (Alt: מחוץ לרשת). Ctrl+גרירה מגדירה אזור לופ, Shift+גרירה בוחרת זמן (לחיצה ימנית לגזירה, העתקה, הדבקה או מחיקה); Ctrl+לחיצה ו-Shift+לחיצה מנקות אותן. לחיצה ימנית מוסיפה סימניית זמן
+	Song position: drag or click to move the playhead	מיקום בשיר: גרירה או לחיצה להזזת סמן הניגון
 	Sound past the end: cut off, left to ring, or mixed into the start	צליל מעבר לסוף: חיתוך, הדהוד עד לסיום או מיזוג לתחילה
 	SoundFont Player	נגן SoundFont
 	SoundFont not found — click to replace	קובץ SoundFont לא נמצא — לחיצה להחלפה
@@ -1636,11 +1704,13 @@
 	Start a new project	פתיחת פרויקט חדש
 	Start a new project from the template {name}	יצירת פרויקט חדש מהתבנית {name}
 	Start on input	התחלה בקלט
+	Start on input: recording waits for the first note or sound	התחלה עם קלט: ההקלטה ממתינה לתו או לצליל הראשון
 	Start recording	התחלת הקלטה
 	Starting at	התחלה ב
 	Step	צעד
 	Step drums, a bass, chords, a lead and an arpeggio	תופי צעד, בס, אקורדים, מוביל וארפג'יו
 	Step edit	עריכת צעדים
+	Step edit: notes played while recording is armed go in at the cursor, which steps on	עריכת צעדים: תווים המנוגנים בזמן שההקלטה דרוכה נכנסים במיקום הסמן, שמתקדם צעד קדימה
 	Step edit: rest	עריכת צעדים: הפסקה
 	Step through history	מעבר בהיסטוריה
 	Step {step}	צעד {step}
@@ -1648,6 +1718,7 @@
 	Steps	צעדים
 	Stereo Imager	מעצב תמונה סטריאופונית
 	Stereo spread	פיזור סטריאו
+	Still rendering	הרינדור עדיין נמשך
 	Stop	עצירה
 	Stop all	עצירת הכול
 	Stop all: every track stops at the next line of the quantisation	עצירת הכול: כל רצועה נעצרת בגבול הקוונטיזציה הבא
@@ -1722,6 +1793,7 @@
 	Tape stop	עצירת סרט (Tape stop)
 	Target (LUFS)	יעד (LUFS)
 	Target mixer track: drag up or down, or turn the wheel; — is the master	ערוץ מיקסר יעד: גרירה מעלה או מטה, או סיבוב הגלגלת; — הוא הראשי
+	Template name	שם התבנית
 	Tempo	טמפו
 	Tempo (BPM)	טמפו (BPM)
 	Tempo and signature lane	נתיב טמפו ומשקל
@@ -1730,6 +1802,7 @@
 	Tempo of new projects	טמפו לפרויקטים חדשים
 	Tempo of new projects: drag up or down	טמפו לפרויקטים חדשים: גרירה מעלה או מטה
 	Tempo sync	סנכרון טמפו
+	Tempo: drag up or down, right-click to tap it in or automate it	קצב: גרירה מעלה או מטה לשינוי, לחיצה ימנית לקביעה בהקשה או ליצירת אוטומציה
 	Tension	עקמומיות
 	Test tone	צליל בדיקה
 	The LFO's wave	צורת הגל של ה-LFO
@@ -1764,7 +1837,6 @@
 	The sample, the selection and how loud it is, and the edits not yet applied	הדגימה, הבחירה ועוצמתה, והעריכות שטרם הוחלו
 	The selected file: its title, date, size and where it is	הקובץ הנבחר: שם, תאריך, גודל ומיקום
 	The shape the fade keys fade along	הצורה שלאורכה מבצעים כפתורי הדעיכה את המעבר
-	The size of everything on screen	קנה המידה של כל רכיבי הממשק
 	The start of the song	תחילת השיר
 	The system keeps its copy, cut and paste keys: press other keys (Esc cancels)	המערכת שומרת את מקשי ההעתקה, הגזירה וההדבקה שלה: יש להקיש מקשים אחרים (Esc מבטל)
 	The tail ends at silence, or after this long	הזנב מסתיים בשקט, או לאחר משך זה
@@ -1776,6 +1848,7 @@
 	Theme settings	הגדרות ערכת נושא
 	Thin out	דילול
 	Thin out notes	דילול תווים
+	This project has changes that are not saved.	בפרויקט זה יש שינויים שטרם נשמרו.
 	This project has no channels.	לפרויקט זה אין ערוצים.
 	This version of LoopCraft has no audio input	לגרסה זו של LoopCraft אין קלט שמע
 	This version of LoopCraft plays through the system's own output.\nAudio devices cannot be chosen here.	גרסה זו של LoopCraft מנגנת דרך הפלט המובנה של המערכת.\nלא ניתן לבחור כאן התקני שמע.
@@ -1862,6 +1935,7 @@
 	Unlock all playlist tracks from content	שחרור כל רצועות רשימת ההשמעה מהתוכן
 	Unlock from content	שחרור מהתוכן
 	Unmute	ביטול השתקה
+	Unsaved changes	שינויים שלא נשמרו
 	Unsorted	ללא מיון
 	Up	מעלה
 	Up-down	מעלה-מטה
@@ -1886,6 +1960,11 @@
 	Vibrato (Hz)	ויברטו (Hz)
 	Vibrato (cents)	ויברטו (סנט)
 	View	תצוגה
+	View browser	הצגת דפדפן
+	View channel rack	הצגת מתקן ערוצים
+	View mixer	הצגת מיקסר
+	View piano roll	הצגת פסנתרן
+	View playlist	הצגת רשימת השמעה
 	View: zoom to the pattern or the selection, key height, velocity shading	תצוגה: התאמת זום לתבנית או לבחירה, גובה קלידים, הצללת עוצמה
 	Vocoder	ווקודר (Vocoder)
 	Voices	קולות
@@ -1898,8 +1977,10 @@
 	WAV	WAV
 	WAV and FLAC hold the sound exactly, MP3 and OGG a small copy of it, a MIDI file the notes	WAV ו-FLAC שומרים את הצליל במדויק, MP3 ו-OGG גרסה דחוסה, וקובץ MIDI את התווים
 	WAV file…	קובץ WAV…
+	Wait	המתנה
 	Waiting for a controller: {target}	המתנה לבקר: {target}
 	Waiting for a controller: {target} (and {more} more)	המתנה לבקר: {target} (ועוד {more})
+	Waiting for input: the first note or sound starts recording	המתנה לקלט: התו או הצליל הראשון מתחיל את ההקלטה
 	Waveform	צורת גל
 	Wavetable	Wavetable
 	Welcome	ברוכים הבאים
@@ -1934,6 +2015,7 @@
 	Write the chords, as one step to undo	כתיבת האקורדים בצעד ביטול אחד
 	Write the edits, under the gain envelope, as one new file the channel plays: one step to undo	כתיבת העריכות, תחת מעטפת ההגבר, כקובץ חדש שהערוץ ינגן: צעד ביטול אחד
 	Written into	נכתב אל
+	You already have a preset called "{name}".	כבר קיימת ערכה מוכנה בשם "{name}".
 	Your own	אישי
 	Zipped loop package…	חבילת לופ דחוסה…
 	Zoom in	הגדלת תצוגה
@@ -1975,10 +2057,13 @@
 	this version of LoopCraft has no audio input	לגרסה זו של LoopCraft אין קלט שמע
 	track {track}, {place}	רצועה {track}, {place}
 	triangle	משולש
+	untitled	ללא שם
 	up	מעלה
 	up to 	עד 
 	updown	מעלה-מטה
 	velocity	עוצמה
+	written from scratch in Rust by the ArtCraft team and community.	שנכתבה מאפס בשפת Rust על ידי צוות ArtCraft והקהילה.
+	{action} {panel}	{action}: {panel}
 	{beats} beats	{beats} פעימות
 	{caption}: drag over the waveform first to select what to act on	{caption}: יש לגרור על צורת הגל תחילה כדי לבחור על מה לפעול
 	{caption}: one step less	{caption}: צעד אחד פחות
@@ -2006,6 +2091,7 @@
 	{mb} MB	{mb} MB
 	{name} (not connected)	{name} (לא מחובר)
 	{name} ({part} of {total})	{name} ({part} מתוך {total})
+	{name} follows the system: as the operating system's own accessibility setting says, and whenever it changes	{name} עוקב אחר המערכת: לפי הגדרת הנגישות של מערכת ההפעלה, ומתעדכן בכל שינוי
 	{name} is not loaded	{name} אינו נטען
 	{name} · {secs} s · {rate} Hz · {channels}	{name} · {secs} שנ׳ · {rate} Hz · {channels}
 	{name}, slot {slot}	{name}, חריץ {slot}

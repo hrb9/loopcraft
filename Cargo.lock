@@ -2438,6 +2438,7 @@ dependencies = [
  "raw-window-handle",
  "rfd",
  "serde_json",
+ "windows",
  "winresource",
 ]
 
@@ -2548,6 +2549,7 @@ dependencies = [
  "loopcraft-engine",
  "loopcraft-midi",
  "loopcraft-project",
+ "serde",
  "serde_json",
  "unicode-bidi",
  "unicode-segmentation",

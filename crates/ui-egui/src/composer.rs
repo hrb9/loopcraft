@@ -208,8 +208,20 @@ fn harmony(app: &mut LoopcraftApp, ui: &mut Ui, col: &mut Column, h: &mut Harmon
     widgets::sunken(ui.painter(), well, 3.0, t::INSET_DARK());
     let inside = well.shrink2(vec2(8.0, 0.0));
     let mut typed = ui.new_child(egui::UiBuilder::new().max_rect(inside).layout(egui::Layout::left_to_right(egui::Align::Center)));
-    let edit = egui::TextEdit::singleline(&mut h.progression).char_limit(MAX_TYPED).frame(egui::Frame::NONE).margin(0.0);
-    let edit = typed.add(edit.hint_text("1 5 6 4").font(t::font(13.0)).text_color(t::TEXT()).desired_width(inside.width()));
+    let edit = crate::i18n::singleline_edit(
+        &mut typed,
+        &mut h.progression,
+        crate::i18n::SingleLineEdit {
+            desired_width: inside.width(),
+            font: Some(t::font(13.0)),
+            text_color: Some(t::TEXT()),
+            hint_text: "1 5 6 4",
+            frame: false,
+            margin: vec2(0.0, 0.0),
+            char_limit: MAX_TYPED,
+            ..Default::default()
+        },
+    );
     app.register(&col.id("progression"), edit.rect);
     if edit.hovered() {
         app.hint = crate::i18n::tl!("The chords by scale degree, 1 to 7, as digits or roman numerals: 1 5 6 4").into();
