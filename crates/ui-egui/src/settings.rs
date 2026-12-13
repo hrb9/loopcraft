@@ -173,18 +173,25 @@ pub fn capture(app: &mut LoopcraftApp, ctx: &egui::Context) -> bool {
         Key::Backspace | Key::Delete if !modifiers.any() => String::new(),
         _ => control::format_shortcut(modifiers, key),
     };
-    let taken = app.exec("options.shortcut", shortcut_params(&target, Some(&keys)));
-    let commands = taken.iter().filter_map(|out| out["unbound"].as_array()).flatten();
-    let commands = commands.filter_map(|id| COMMANDS.iter().find(|c| Some(c.id) == id.as_str())).map(|c| crate::i18n::t(c.label).to_string());
-    let scripts = taken
-        .iter()
-        .filter_map(|out| out["unbound_scripts"].as_array())
-        .flatten()
-        .filter_map(Value::as_str)
-        .map(|name| crate::i18n::fmt("the script {name}", &[("name", name)]));
+    // (A combination refused, Tab on a piano roll grid command, says why in the hint bar.)
+    let Some(out) = app.exec("options.shortcut", shortcut_params(&target, Some(&keys))) else { return true };
+    let label = |id: &Value| COMMANDS.iter().find(|c| Some(c.id) == id.as_str()).map(|c| crate::i18n::t(c.label).to_string());
+    let commands = out["unbound"].as_array().into_iter().flatten().filter_map(label);
+    let scripts =
+        out["unbound_scripts"].as_array().into_iter().flatten().filter_map(Value::as_str).map(|name| crate::i18n::fmt("the script {name}", &[("name", name)]));
     let labels: Vec<String> = commands.chain(scripts).collect();
+    let mut said = Vec::new();
     if !labels.is_empty() {
-        app.notice = crate::i18n::fmt("{keys} was the shortcut of {names}: it has none now", &[("keys", &keys), ("names", &labels.join(", "))]);
+        said.push(crate::i18n::fmt("{keys} was the shortcut of {names}: it has none now", &[("keys", &keys), ("names", &labels.join(", "))]));
+    }
+    // A piano roll grid shortcut can also take a second combination of another grid command (a move's with Ctrl, Backspace, +).
+    for shadow in out["shadowed"].as_array().into_iter().flatten() {
+        if let (Some(combination), Some(name)) = (shadow["shortcut"].as_str(), label(&shadow["command"])) {
+            said.push(crate::i18n::fmt("on the piano roll grid {combination} no longer runs {name}", &[("combination", combination), ("name", &name)]));
+        }
+    }
+    if !said.is_empty() {
+        app.notice = said.join("; ");
     }
     true
 }
@@ -1114,6 +1121,13 @@ mod tests {
         ctx.end_pass().textures_delta.clear();
     }
 
+    /// Lets go of `key`: pressed again, it is a new press, not a repeat.
+    fn release(ctx: &egui::Context, key: Key) {
+        let events = vec![Event::Key { key, physical_key: None, pressed: false, repeat: false, modifiers: Modifiers::NONE }];
+        ctx.begin_pass(egui::RawInput { events, ..Default::default() });
+        ctx.end_pass().textures_delta.clear();
+    }
+
     #[test]
     fn a_shortcut_cell_takes_the_next_combination_without_running_anything() {
         let dir = sandbox("keys");
@@ -1174,6 +1188,27 @@ mod tests {
             press(&mut app, &ctx, key, Modifiers::NONE);
             assert_eq!((app.settings.capture.clone(), prefs::shortcut_of("transport.panic")), (None, String::new()));
         }
+
+        // A piano roll grid command: one of another's second combinations moves to it, and the notice says so;
+        // Tab is refused there and the shortcut stays; Backspace clears it, as for every command.
+        app.settings.capture = Some(Bound::Command("pianoRoll.addNote"));
+        press(&mut app, &ctx, Key::ArrowRight, ctrl | Modifiers::ALT);
+        assert_eq!(prefs::shortcut_of("pianoRoll.addNote"), "Ctrl+Alt+Right");
+        assert!(app.notice.contains("Ctrl+Alt+Right no longer runs Move notes right"), "{}", app.notice);
+        // (Backspace and Delete are still held from above.)
+        release(&ctx, Key::Backspace);
+        release(&ctx, Key::Delete);
+        app.settings.capture = Some(Bound::Command("pianoRoll.addNote"));
+        press(&mut app, &ctx, Key::Backspace, Modifiers::NONE);
+        assert_eq!(prefs::shortcut_of("pianoRoll.addNote"), "");
+        app.exec("options.shortcut", json!({"command": "pianoRoll.addNote"}));
+        app.settings.capture = Some(Bound::Command("pianoRoll.deleteNotes"));
+        press(&mut app, &ctx, Key::Tab, Modifiers::NONE);
+        assert!(prefs::shortcut_of("pianoRoll.deleteNotes") == "Delete" && app.status.contains("Tab"), "{}", app.status);
+        app.settings.capture = Some(Bound::Command("pianoRoll.deleteNotes"));
+        press(&mut app, &ctx, Key::Delete, Modifiers::NONE);
+        assert_eq!(prefs::shortcut_of("pianoRoll.deleteNotes"), "", "{:?}", app.settings.capture);
+        app.exec("options.shortcut", json!({"command": "pianoRoll.deleteNotes"}));
 
         // A script's cell takes a combination the same way, from the command that had it, and
         // gives it up to a command the same way.

@@ -9,8 +9,6 @@
 # Columns (TAB-separated): context <TAB> English source <TAB> translation
 # Escapes: \n  \t  \\  (no directional control characters in the catalog).
 # @plural: English `one|other` -> Hebrew 3 CLDR forms `one|two|other`.
-
-@id	language.name	עברית
 	  (yours)	  (אישי)
 	  ·  levels: select a minute or less	  ·  עוצמות: יש לבחור דקה אחת או פחות
 	  ·  peak {peak} dB, RMS {rms} dB, {lufs}	  ·  שיא {peak} dB, RMS {rms} dB, {lufs}
@@ -101,6 +99,7 @@
 	Add installed plugin	הוספת תוסף מותקן
 	Add mixer track	הוספת ערוץ מיקסר
 	Add note	הוספת תו
+	Add note at cursor	הוספת תו בסמן
 	Add or move an automation point	הוספה או הזזה של נקודת אוטומציה
 	Add signature change here…	הוספת שינוי משקל כאן…
 	Add tempo change	הוספת שינוי טמפו
@@ -151,6 +150,7 @@
 	As set	כפי שהוגדר
 	Attack	התקפה
 	Attack (ms)	התקפה (מילישנ׳)
+	Audible	נשמע
 	Audio clip properties	מאפייני קליפ שמע
 	Audio editor	עורך השמע
 	Audio file…	קובץ שמע…
@@ -394,6 +394,7 @@
 	Delete mixer track	מחיקת ערוץ מיקסר
 	Delete note	מחיקת תו
 	Delete notes	מחיקת תווים
+	Delete notes at cursor	מחיקת תווים בסמן
 	Delete other takes	מחיקת טייקים אחרים
 	Delete preset	מחיקת ערכה מוכנה
 	Delete space	מחיקת מרווח
@@ -732,6 +733,7 @@
 	Length	אורך
 	Length (ticks)	אורך (טיקים)
 	Length {duration}	אורך {duration}
+	Lengthen notes	הארכת תווים
 	Level	רמה
 	Level (dB)	רמה (dB)
 	Level LFO	LFO לעוצמות
@@ -894,6 +896,10 @@
 	Move effect	הזזת אפקט
 	Move left	העברה שמאלה
 	Move mixer track	הזזת ערוץ מיקסר
+	Move notes down	הזזת תווים מטה
+	Move notes left	הזזת תווים שמאלה
+	Move notes right	הזזת תווים ימינה
+	Move notes up	הזזת תווים מעלה
 	Move pattern	הזזת תבנית
 	Move right	העברה ימינה
 	Move to group	העברה לקבוצה
@@ -999,6 +1005,7 @@
 	Open demo song: Rainy Window	פתיחת שיר הדגמה: Rainy Window
 	Open demo song: Tide Pools	פתיחת שיר הדגמה: Tide Pools
 	Open in project browser	פתיחה בדפדפן הפרויקט
+	Open instrument	פתיחת כלי
 	Open scripts folder	פתיחת תיקיית הסקריפטים
 	Open the demo song {name}: {detail}	פתיחת שיר ההדגמה {name}: {detail}
 	Open the folder with the file selected	פתיחת התיקייה כשהקובץ מסומן
@@ -1211,6 +1218,7 @@
 	Paint: drag to lay copies of the selected pattern end to end along a track	צביעה: גרירה להנחת עותקים רצופים של התבנית הנבחרת לאורך רצועה
 	Paint: drag to lay down a run of notes on the snap grid	צביעה: גרירה להנחת רצף תווים על רשת ההצמדה
 	Pan	צידוד
+	Panning	צידוד
 	Parametric EQ	אקולייזר פרמטרי
 	Parts	חלקים
 	Paste	הדבקה
@@ -1219,6 +1227,7 @@
 	Paste effect	הדבקת אפקט
 	Paste over	הדבקה מעל
 	Paste pad	הדבקת משטח
+	Paste pattern notes	הדבקת תווי התבנית
 	Paste steps	הדבקת צעדים
 	Paste time	הדבקת טווח זמן
 	Paste value	הדבקת ערך
@@ -1497,12 +1506,15 @@
 	Select in playlist	בחירה ברשימת ההשמעה
 	Select it	בחירה
 	Select mixer track	בחירת ערוץ מיקסר
+	Select note at cursor	בחירת תו בסמן
 	Select pattern	בחירת תבנית
 	Select this mixer track	בחירת ערוץ מיקסר זה
 	Select time	בחירת טווח זמן
+	Select track	בחירת רצועה
 	Select unused channels	בחירת ערוצים שאינם בשימוש
 	Select: drag a box around clips, click one to pick it, drag the selection to move it	בחירה: גרירת מסגרת סביב קליפים, לחיצה לבחירת קליפ, גרירת הבחירה להזזה
 	Select: drag a box around notes, click one to pick it	בחירה: גרירת מסגרת סביב תווים, לחיצה לבחירת תו
+	Selected	נבחר
 	Selected file	קובץ נבחר
 	Semitone down (Shift+Down)	חצי טון מטה (Shift+Down)
 	Semitone up (Shift+Up)	חצי טון מעלה (Shift+Up)
@@ -1532,6 +1544,7 @@
 	Shift (Hz)	היסט (Hz)
 	Shift ms	היסט (מילישנ׳)
 	Shortcut of {name}	קיצור עבור {name}
+	Shorten notes	קיצור תווים
 	Shorter keys	קלידים נמוכים יותר
 	Shortest silence (ms)	שקט קצר ביותר (מילישנ׳)
 	Show	הצגה
@@ -1630,6 +1643,7 @@
 	Step edit	עריכת צעדים
 	Step edit: rest	עריכת צעדים: הפסקה
 	Step through history	מעבר בהיסטוריה
+	Step {step}	צעד {step}
 	Step: click or drag across to switch on, with the right button to switch off	צעד: לחיצה או גרירה להפעלה, לחיצה ימנית לכיבוי
 	Steps	צעדים
 	Stereo Imager	מעצב תמונה סטריאופונית
@@ -1877,6 +1891,7 @@
 	Voices	קולות
 	Voices: the notes and audio clips sounding now	קולות: התווים וקליפי השמע המתנגנים כעת
 	Voicing	סידור קולות (Voicing)
+	Volume	עוצמת שמע
 	Volume Shaper	מעצב עוצמה
 	Vowel (A-U)	תנועה (A-U)
 	Vowel Filter	מסנן תנועות
@@ -1928,7 +1943,6 @@
 	Zoom to pattern	התאמה לתבנית
 	Zoom to selection	התאמה לבחירה
 	Zoom to the selected clips or time	התאמה לקליפים או לטווח הזמן הנבחרים
-	audible	נשמע
 	bar {bar} beat {beat}	תיבה {bar} פעימה {beat}
 	bar {bar} step {step}, {long}	תיבה {bar} צעד {step}, {long}
 	bar {bar} · beat {beat} · +{tick}	תיבה {bar} · פעימה {beat} · +{tick}
@@ -1937,7 +1951,6 @@
 	fine	כוונון עדין
 	frames	מסגרות
 	left out {items}	הושמטו {items}
-	mixer track	ערוץ מיקסר
 	mono	מונו
 	no channel	ללא ערוץ
 	no longer there	אינו קיים עוד
@@ -1946,14 +1959,13 @@
 	none	ללא
 	ok	תקין
 	on offer	זמין
+	on the piano roll grid {combination} no longer runs {name}	ברשת הפסנתרן {combination} אינו מפעיל עוד את {name}
 	pan	צידוד
-	panning	צידוד
 	playing	בניגון
 	playing, stopping at the next line	בניגון, עצירה בגבול הבא
 	queued	בתור להפעלה
 	random	אקראי
 	saw	שן מסור
-	selected	נבחרו
 	silent	שקט
 	sine	סינוס
 	stereo	סטריאו
@@ -1967,14 +1979,12 @@
 	up to 	עד 
 	updown	מעלה-מטה
 	velocity	עוצמה
-	volume	עוצמת שמע
 	{beats} beats	{beats} פעימות
 	{caption}: drag over the waveform first to select what to act on	{caption}: יש לגרור על צורת הגל תחילה כדי לבחור על מה לפעול
 	{caption}: one step less	{caption}: צעד אחד פחות
 	{caption}: one step more	{caption}: צעד אחד יותר
 	{caption}: {choice}	{caption}: {choice}
 	{cents} cents	{cents} סנט
-	{channel}, {what}	{channel}, {what}
 	{clip}: press to launch it at the next line, let go to stop it if it is a gate clip; right-click for its launch mode	{clip}: לחיצה להזנק בגבול הבא, שחרור לעצירה בקליפ שער; לחיצה ימנית לבחירת מצב ההזנק
 	{commands}, {failed} failed	{commands}, {failed} נכשלו
 	{count} of each project	{count} מכל פרויקט
@@ -1998,15 +2008,10 @@
 	{name} ({part} of {total})	{name} ({part} מתוך {total})
 	{name} is not loaded	{name} אינו נטען
 	{name} · {secs} s · {rate} Hz · {channels}	{name} · {secs} שנ׳ · {rate} Hz · {channels}
-	{name}, channel {channel}, step {step}	{name}, ערוץ {channel}, צעד {step}
-	{name}, channel {index}	{name}, ערוץ {index}
 	{name}, slot {slot}	{name}, חריץ {slot}
 	{name}, track {track}, {place}	{name}, רצועה {track}, {place}
-	{n} bars	{n} תיבות
 	{n} channels	{n} ערוצים
 	{n} points	{n} נקודות
-	{n} steps	{n} צעדים
-	{n} ticks	{n} טיקים
 	{off} LU against the target	{off} LU ביחס ליעד
 	{pad}: press to play it (the higher, the harder), right-click for its menu, drop a file on it to load	{pad}: לחיצה לניגון (ככל שגבוה יותר, חזק יותר), לחיצה ימנית לתפריט, גרירת קובץ לטעינה
 	{page}: show these settings	{page}: הצגת הגדרות אלה
@@ -2024,8 +2029,8 @@
 	{tool}. Drag a stretch's handle to bend it. Right-click a point for its menu, a handle to straighten it. Ctrl+scroll zooms	{tool}. גרירת ידית מקטע מכופפת אותו. לחיצה ימנית על נקודה פותחת תפריט, ועל ידית מיישרת אותו. Ctrl+גלילה משנה זום
 	{track} to master: click to switch the route on or off, right-click for routing	{track} לראשי: לחיצה להפעלת הניתוב או כיבויו, לחיצה ימנית לאפשרויות ניתוב
 	{track}, {clip} clip {slot}, {state}	{track}, {clip} קליפ {slot}, {state}
-	{track}, {what}	{track}, {what}
 	— MB	— MB
+@id	language.name	עברית
 @plural	Every {n} second|Every {n} seconds	כל {n} שנייה|כל {n} שניות|כל {n} שניות
 @plural	Recording a macro: {n} command|Recording a macro: {n} commands	הקלטת מאקרו: {n} פקודה|הקלטת מאקרו: {n} פקודות|הקלטת מאקרו: {n} פקודות
 @plural	{n} bar|{n} bars	{n} תיבה|{n} תיבות|{n} תיבות
@@ -2037,4 +2042,6 @@
 @plural	{n} edit to apply|{n} edits to apply	{n} עריכה להחלה|{n} עריכות להחלה|{n} עריכות להחלה
 @plural	{n} effect|{n} effects	{n} אפקט|{n} אפקטים|{n} אפקטים
 @plural	{n} line|{n} lines	{n} שורה|{n} שורות|{n} שורות
+@plural	{n} step|{n} steps	{n} צעד|{n} צעדים|{n} צעדים
+@plural	{n} tick|{n} ticks	{n} טיק|{n} טיקים|{n} טיקים
 @plural	{n} voice|{n} voices	{n} קול|{n} קולות|{n} קולות

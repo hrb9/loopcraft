@@ -170,6 +170,14 @@ pub const CORE: &[Command] = &[
     cmd("edit.copy", "Copy", "Edit/Copy", "Ctrl+C", "channel?, pattern?, indexes?", |s, p| copy_notes(s, p, false)),
     cmd("edit.cut", "Cut", "Edit/Cut", "Ctrl+X", "channel?, pattern?, indexes?", |s, p| copy_notes(s, p, true)),
     cmd("edit.paste", "Paste", "Edit/Paste", "Ctrl+V", "channel?, pattern?, start? (ticks; the copied position when omitted)", paste_notes),
+    cmd(
+        "note.pastePattern",
+        "Paste pattern notes",
+        "",
+        "",
+        "from (the pattern whose notes for the channel are pasted), channel?, pattern?, start? (ticks; where that pattern's start lands, default 0)",
+        paste_pattern,
+    ),
     cmd("note.clear", "Delete all notes", "", "", "channel?, pattern?", note_clear),
     cmd("playlist.addClip", "Add clip", "", "", "track? (0), start (ticks), pattern? | audio (channel index), len? (ticks)", playlist_add_clip),
     cmd("playlist.setClip", "Change clip", "", "", "clip, track?, start?, len?, offset?, muted?", playlist_set_clip),
@@ -1013,7 +1021,9 @@ fn pattern_insert(s: &mut Session, p: &Value) -> Result<Value> {
         return Err(missing("pattern", i));
     }
     project.patterns.insert(i, Pattern { name: format!("Pattern {}", project.patterns.len() + 1), ..Pattern::default() });
-    remap_clips(project, |old| if old >= i { old + 1 } else { old });
+    let shift = |old: usize| if old >= i { old + 1 } else { old };
+    remap_clips(project, shift);
+    crate::midiio::follow_patterns(s, |old| Some(shift(old)));
     s.pattern = i;
     Ok(json!({"pattern": i}))
 }
@@ -1024,7 +1034,7 @@ fn pattern_move(s: &mut Session, p: &Value, up: bool) -> Result<Value> {
     let j = if up { i.checked_sub(1) } else { Some(i + 1).filter(|j| *j < project.patterns.len()) };
     let Some(j) = j.filter(|_| i < project.patterns.len()) else { return Err(Error::BadParam("the pattern is already at that end of the list".into())) };
     project.patterns.swap(i, j);
-    remap_clips(project, |old| {
+    let swap = |old: usize| {
         if old == i {
             j
         } else if old == j {
@@ -1032,7 +1042,9 @@ fn pattern_move(s: &mut Session, p: &Value, up: bool) -> Result<Value> {
         } else {
             old
         }
-    });
+    };
+    remap_clips(project, swap);
+    crate::midiio::follow_patterns(s, |old| Some(swap(old)));
     s.pattern = j;
     Ok(json!({"pattern": j}))
 }
@@ -1091,7 +1103,7 @@ fn playlist_reset_empty(s: &mut Session, _: &Value) -> Result<Value> {
 // ---- editing several notes ----
 
 /// `indexes` as sorted, distinct note indexes below `len`; every note when omitted.
-fn note_indexes(p: &Value, len: usize) -> Result<Vec<usize>> {
+pub(crate) fn note_indexes(p: &Value, len: usize) -> Result<Vec<usize>> {
     let Some(list) = p.get("indexes").filter(|v| !v.is_null()) else { return Ok((0..len).collect()) };
     let mut out = list
         .as_array()
@@ -1163,6 +1175,24 @@ fn paste_notes(s: &mut Session, p: &Value) -> Result<Value> {
     let from = notes.len();
     notes.extend(clip.into_iter().map(|n| Note { start: (n.start - first).saturating_add(at).min(MAX_TICK), ..n }));
     Ok(json!({"indexes": (from..notes.len()).collect::<Vec<_>>()}))
+}
+
+/// Pastes the notes pattern `from` holds for the channel into the pattern given (the selected
+/// one), its start at `start`: what a pattern dropped on the piano roll does.
+fn paste_pattern(s: &mut Session, p: &Value) -> Result<Value> {
+    let from = p.get("from").and_then(whole).ok_or_else(|| Error::BadParam("'from' (a pattern index) is required".into()))?;
+    let ch = index(p, "channel", s.channel)?;
+    let id = s.project.channels.get(ch).ok_or_else(|| missing("channel", ch))?.id;
+    let source = s.project.patterns.get(from).ok_or_else(|| missing("pattern", from))?;
+    let picked = source.notes.get(&id).cloned().unwrap_or_default();
+    if picked.is_empty() {
+        return Err(Error::NotFound(format!("notes for channel {ch} in pattern {from}")));
+    }
+    let at = tick(p, "start").unwrap_or(0);
+    let notes = notes_mut(s, p)?;
+    let first = notes.len();
+    notes.extend(picked.into_iter().map(|n| Note { start: n.start.saturating_add(at).min(MAX_TICK), ..n }));
+    Ok(json!({"indexes": (first..notes.len()).collect::<Vec<_>>()}))
 }
 
 // ---- automation ----

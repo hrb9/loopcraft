@@ -28,6 +28,7 @@ mod commands;
 pub mod composer;
 pub mod controllers;
 pub mod demo;
+pub mod gridkeys;
 pub mod hosting;
 pub mod jobs;
 pub mod library;
@@ -78,6 +79,7 @@ pub static COMMANDS: std::sync::LazyLock<Vec<Command>> = std::sync::LazyLock::ne
         bounce::COMMANDS,
         package::COMMANDS,
         pianoroll::COMMANDS,
+        gridkeys::COMMANDS,
         steps::COMMANDS,
         prefs::COMMANDS,
         stretch::COMMANDS,
@@ -601,6 +603,7 @@ impl Session {
         self.channel = p.channels.iter().position(|c| Some(c.id) == focus).unwrap_or(self.channel);
         to.push((std::mem::replace(&mut self.project, p), label));
         self.dirty = true;
+        midiio::forget_places(self);
         true
     }
 
@@ -626,6 +629,7 @@ impl Session {
         // The tool in hand is the user's, not the project's.
         self.view.arrange = self.view.arrange.kept();
         self.view.rack = steps::State::default();
+        midiio::forget_places(self);
         autoedit::forget(self);
         // Its reverbs' impulse responses are checked whether they are read now or were in the bank.
         let reverbs: Vec<Plugin> = self.project.plugins().filter(|p| p.kind == PluginKind::Convolution).cloned().collect();
@@ -658,6 +662,7 @@ impl Session {
         let pass = autoedit::follow(self, id, params, &before);
         if !Arc::ptr_eq(&before, &self.project) {
             prune(&mut self.project);
+            midiio::follow_channel(self);
         }
         // A command that took the project to edit and left it as it was has changed nothing: no
         // undo step, no unsaved work. (The whole project is compared, but only after the copy the
