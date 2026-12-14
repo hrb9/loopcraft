@@ -74,6 +74,7 @@
 	> Volume	> עוצמת שמע
 	A (Hz)	A (Hz)
 	A click on every beat while playing	נקישת מטרונום בכל פעימה בזמן הניגון
+	A double-click on a pattern opens the piano roll, even when the pattern is only steps (off: those open in the channel rack)	לחיצה כפולה על תבנית פותחת את הפסנתרן, גם כשהתבנית כוללת צעדים בלבד (כבוי: אלה נפתחות במתקן הערוצים)
 	A project of its own, channels and clips added to this one, or notes for the selected channel in the selected pattern	פרויקט נפרד, ערוצים וקליפים שנוספו לפרויקט זה, או תווים עבור הערוץ הנבחר בתבנית הנבחרת
 	A render is still running in the background.	תהליך רינדור עדיין פועל ברקע.
 	A swung lo-fi beat: worn keys, strings and vinyl hiss	מקצב Lo-Fi בסווינג: קלידים חמים, מיתרים ורחש ויניל
@@ -129,6 +130,7 @@
 	Allocation events	אירועי הקצאת זיכרון
 	Allocation events: memory asked for while making sound; it stands still once the engine is warm	אירועי הקצאה: בקשות זיכרון בזמן יצירת צליל; מתאפס לאחר חימום המנוע
 	Also look in	חיפוש גם בתוך
+	Always open piano roll	פתיחת פסנתרן תמיד
 	Ambient in 6/8: wavetable pads, arpeggiated mallets, a hall	אמביינט ב-6/8: משטחי Wavetable, מקושים בארפג'יו והידהוד אולם
 	Amount	כמות
 	Amp	מגבר
@@ -561,6 +563,7 @@
 	Filter	מסנן
 	Filter cutoff	תדר חיתוך מסנן
 	Find first empty	איתור ריק ראשון
+	Find the tempo of the selection, or of the whole sample, from its hits	איתור הטמפו של הבחירה, או של הדגימה כולה, לפי הפעימות שלה
 	Fine	עדין
 	Fine (Hz)	עדין (Hz)
 	Fine (cents)	עדין (סנט)
@@ -639,7 +642,7 @@
 	High (dB)	גבוהים (dB)
 	High Q	Q גבוהים
 	High contrast	ניגודיות גבוהה
-	High contrast: stronger lettering and outlines around every control, in the active theme	ניגודיות גבוהה: כתב וקווי מתאר מודגשים סביב כל פקד בערכת הנושא הפעילה
+	High contrast: stronger lettering and outlines around every control, in the theme you use	ניגודיות גבוהה: כתב וקווי מתאר מודגשים סביב כל פקד בערכת הנושא שבשימוש
 	High cut (Hz)	חיתוך גבוהים (Hz)
 	High freq	תדר גבוהים
 	High gain	הגבר גבוהים
@@ -870,6 +873,8 @@
 	Macros	מאקרואים
 	Maj7	מז'ור שביעית
 	Major	מז'ור
+	Make a Drum Pads channel with a pad for each stretch between the markers	יצירת ערוץ משטחי תופים עם משטח לכל מקטע בין הסימניות
+	Make a Slicer channel that starts a slice at each marker	יצירת ערוץ פורס שמתחיל חיתוך בכל סימניה
 	Make a drum kit of the selected	יצירת מערכת תופים מהערוצים הנבחרים
 	Make clip unique	הפיכת קליפ לייחודי
 	Make the tempo found the sampler's own: with stretch on, it follows the song's	קביעת הטמפו שנמצא כטמפו של הדוגם: כשמתיחה פעילה, הוא יעקוב אחר טמפו השיר
@@ -880,6 +885,7 @@
 	Marker	סימנייה
 	Markers	סימניות
 	Markers to pads	המרת סימניות למשטחים
+	Markers to slicer	המרת סימניות לפורס
 	Master	ראשי
 	Master effects	אפקטים ראשיים
 	Master pitch: {reading}. Drag to tune every instrument (audio clips keep theirs), double-click to reset	גובה צליל ראשי: {reading}. גרירה לכוונון כל הכלים (קליפי שמע שומרים על שלהם), לחיצה כפולה לאיפוס
@@ -1055,6 +1061,8 @@
 	Open demo song: After Hours	פתיחת שיר הדגמה: After Hours
 	Open demo song: Rainy Window	פתיחת שיר הדגמה: Rainy Window
 	Open demo song: Tide Pools	פתיחת שיר הדגמה: Tide Pools
+	Open for editing in the piano roll	פתיחה לעריכה בפסנתרן
+	Open for editing: in the channel rack when it is only steps, else in the piano roll	פתיחה לעריכה: במתקן הערוצים כשהתבנית כוללת צעדים בלבד, אחרת בפסנתרן
 	Open in project browser	פתיחה בדפדפן הפרויקט
 	Open instrument	פתיחת כלי
 	Open scripts folder	פתיחת תיקיית הסקריפטים
@@ -1066,6 +1074,7 @@
 	Open this plugin's editor	פתיחת עורך תוסף זה
 	Open zipped loop package…	פתיחת חבילת לופ דחוסה…
 	Open {name}	פתיחת {name}
+	Open {name} for editing	פתיחת {name} לעריכה
 	Opening audio output…	פתיחת פלט השמע…
 	Opens {url} in the browser	פתיחת {url} בדפדפן
 	Open…	פתיחה…
@@ -1291,7 +1300,8 @@
 	Pattern selector	בורר תבניות
 	Pattern selector: click to pick. In the list, drag a pattern to another place, right-click it for more	בורר תבניות: לחיצה לבחירה. ברשימה, גרירה משנה את מיקום התבנית ולחיצה ימנית פותחת אפשרויות נוספות
 	Pattern: click to select it, or drag it onto the playlist	תבנית: לחיצה לבחירה, או גרירה אל רשימת ההשמעה
-	Pattern: click to select it, then click the grid to place it	תבנית: לחיצה לבחירה ואז לחיצה ברשת להצבה
+	Pattern: double-click (or Enter) to open it in the piano roll, click (or Space) to select it for placing	תבנית: לחיצה כפולה (או Enter) לפתיחה בפסנתרן, לחיצה (או Space) לבחירה להצבה
+	Pattern: double-click (or Enter) to open its editor, click (or Space) to select it for placing	תבנית: לחיצה כפולה (או Enter) לפתיחת העורך שלה, לחיצה (או Space) לבחירה להצבה
 	Patterns	תבניות
 	Pause here	השהיה כאן
 	Peak Controller	בקר שיאים
@@ -1879,6 +1889,8 @@
 	Timing (ticks)	תזמון (טיקים)
 	Title	כותרת
 	To mono	המרה למונו
+	To pads	למשטחים
+	To slicer	לפורס
 	To tempo	התאמה לטמפו
 	Toggle step	החלפת מצב צעד
 	Tom	טם-טם
@@ -2001,7 +2013,7 @@
 	What the last look for installed plugins found	התוצאות מהסריקה האחרונה לתוספים מותקנים
 	What's new	מה חדש
 	When LoopCraft starts without a project: show the welcome window (Help ▸ Welcome)	כאשר LoopCraft נפתח ללא פרויקט: הצגת חלון הפתיחה (עזרה ▸ ברוכים הבאים)
-	When LoopCraft starts: open the project last opened or saved, instead of a new one	כאשר LoopCraft מופעל: פתיחת הפרויקט האחרון שנפתח או נשמר, במקום פרויקט חדש
+	When LoopCraft starts: open the project you last opened or saved, instead of a new one	כאשר LoopCraft מופעל: פתיחת הפרויקט האחרון שנפתח או נשמר, במקום פרויקט חדש
 	Where in its cycle the LFO starts	הנקודה במחזור שבה מתחיל ה-LFO
 	Which steps of a bar are played harder	אילו צעדים בתיבה מודגשים יותר
 	While held	בזמן לחיצה

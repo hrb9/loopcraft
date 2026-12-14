@@ -413,6 +413,11 @@ fn all_ui_strings_and_static_tables_covered_with_zero_dead_keys() {
         "Select: drag a box around clips, click one to pick it, drag the selection to move it",
         "Add or move an automation point",
         "Write",
+        "Find the tempo of the selection, or of the whole sample, from its hits",
+        "To pads",
+        "Make a Drum Pads channel with a pad for each stretch between the markers",
+        "To slicer",
+        "Make a Slicer channel that starts a slice at each marker",
     ] {
         expected_regular.insert(s.to_string());
     }

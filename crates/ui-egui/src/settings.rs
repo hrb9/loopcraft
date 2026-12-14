@@ -1266,11 +1266,13 @@ fn general(app: &mut LoopcraftApp, ui: &Ui, rows: &mut Rows, current: &Value) {
         current,
         crate::i18n::tl!("A click on every beat while playing"),
     );
-    let hint = crate::i18n::tl!("When LoopCraft starts: open the project last opened or saved, instead of a new one");
+    let hint = crate::i18n::tl!("When LoopCraft starts: open the project you last opened or saved, instead of a new one");
     toggle(app, ui, "settings.general.reopen", rows.next(ui, crate::i18n::tl!("Reopen last project")), "reopen_last", current, hint);
     let hint = crate::i18n::tl!("When LoopCraft starts without a project: show the welcome window (Help ▸ Welcome)");
     toggle(app, ui, "settings.general.welcome", rows.next(ui, crate::i18n::tl!("Welcome on start")), "show_welcome", current, hint);
-    let hint = crate::i18n::tl!("High contrast: stronger lettering and outlines around every control, in the active theme");
+    let hint = crate::i18n::tl!("A double-click on a pattern opens the piano roll, even when the pattern is only steps (off: those open in the channel rack)");
+    toggle(app, ui, "settings.general.alwaysPianoRoll", rows.next(ui, crate::i18n::tl!("Always open piano roll")), "always_piano_roll", current, hint);
+    let hint = crate::i18n::tl!("High contrast: stronger lettering and outlines around every control, in the theme you use");
     let (high_contrast, reduce_motion) = (t::high_contrast(), !t::eases());
     let setting = ("high_contrast", "High contrast");
     system_toggle(app, ui, "settings.general.highContrast", rows.next(ui, crate::i18n::tl!("High contrast")), setting, current, high_contrast, hint);
