@@ -763,13 +763,27 @@ fn notes_are_cut_into_patterns_by_bars_or_markers_and_placed_where_asked() {
 
     // By markers, at bar 3 of playlist track 5: a pattern from each marker to the next, named after
     // it. (The stretch after the third marker holds the first one's notes, and plays its pattern.)
+    s.edit().tempo = 150.0;
     let out = run(&mut s, "file.importMidi", json!({"path": path, "patterns": "byMarkers", "tick": 768, "track": 5}));
     let clips: Vec<_> = s.project.clips.iter().map(|c| (c.track, c.start, c.len, c.source.clone())).collect();
     let (a, b) = (ClipSource::Pattern { index: 1 }, ClipSource::Pattern { index: 2 });
     assert_eq!((clips, &out["clips"]), (vec![(5, 768, 384, a.clone()), (5, 1152, 1152, b), (5, 2304, 384, a)], &json!(3)));
     assert_eq!(s.project.patterns.iter().skip(1).map(|p| p.name.as_str()).collect::<Vec<_>>(), ["A", "B"]);
     assert_eq!(s.project.markers.iter().map(|m| (m.tick, m.name.as_str())).collect::<Vec<_>>(), [(768, "A"), (1152, "B"), (2304, "Marker")]);
-    assert_eq!(s.project.tempo, 120.0, "an appended file brings its tempo unless told not to");
+    // The file has no tempo: added to a project, it leaves the project at its own. A new project
+    // for it plays at 120, as the file does on its own.
+    assert_eq!((s.project.tempo, &out["bpm"], &out["tempo_changes"]), (150.0, &json!(150.0), &json!(0)), "a file with no tempo keeps the project's");
+    let mut new = Session::default();
+    new.edit().tempo = 150.0;
+    let out = run(&mut new, "file.importMidi", json!({"path": path, "mode": "newProject"}));
+    assert_eq!((new.project.tempo, &out["bpm"]), (120.0, &json!(120.0)), "a new project for a file with no tempo is at 120");
+    // A file with a tempo brings it to a project it is added to, unless told not to.
+    let timed = saved(&dir, "timed.mid", &Smf { tempos: vec![Tempo { tick: 0, bpm: 90.0 }], ..file.clone() });
+    run(&mut s, "file.importMidi", json!({"path": timed, "tempo": false}));
+    assert_eq!(s.project.tempo, 150.0, "told not to, the project keeps its tempo");
+    run(&mut s, "file.importMidi", json!({"path": timed}));
+    assert_eq!(s.project.tempo, 90.0, "an appended file brings its tempo");
+    s.edit().tempo = 150.0;
 
     // A file without markers, and one that would be cut into more patterns than are made: one pattern.
     let plain = saved(&dir, "plain.mid", &Smf { markers: Vec::new(), ..file.clone() });
@@ -1000,13 +1014,13 @@ fn written() -> Session {
     let mut p = Project { tempo: 120.0, swing: 1.0, ..Project::default() };
     let synth =
         |name: &str, settings: ChannelSettings| Channel { name: name.into(), plugin: Plugin::new(PluginKind::TripleOsc), settings, ..Channel::default() };
-    let layer = p.add_channel(Channel { volume: 1.0, pan: 1.0, ..synth("Layer", ChannelSettings::default()) });
+    let layer = p.add_channel(Channel { volume: 1.0, pan: 1.0, ..synth("Layer", ChannelSettings::default()) }).unwrap();
     let layer_id = p.channels[layer].id;
     // Two echoes a step apart at half the level each, an octave up, and a layer under it.
     let echo = ChannelSettings { echoes: 2.0, echo_time: 4.0, echo_feedback: 0.5, echo_pitch: 12.0, layer: vec![layer_id], ..ChannelSettings::default() };
-    let echoed = p.add_channel(synth("Echo", echo));
-    let arp = p.add_channel(synth("Arp", ChannelSettings { arp: 1.0, arp_rate: 4.0, arp_gate: 0.5, ..ChannelSettings::default() }));
-    let silent = p.add_channel(Channel { muted: true, ..synth("Silent", ChannelSettings::default()) });
+    let echoed = p.add_channel(synth("Echo", echo)).unwrap();
+    let arp = p.add_channel(synth("Arp", ChannelSettings { arp: 1.0, arp_rate: 4.0, arp_gate: 0.5, ..ChannelSettings::default() })).unwrap();
+    let silent = p.add_channel(Channel { muted: true, ..synth("Silent", ChannelSettings::default()) }).unwrap();
     let ids: Vec<u32> = p.channels.iter().map(|c| c.id).collect();
     let n = |start: u32, len: u32, key: u8| Note { start, len, key, vel: 1.0, ..Note::default() };
     let pattern = &mut p.patterns[0];

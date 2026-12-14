@@ -4,7 +4,10 @@
 //! [`ControlRequest`]s (commands, state inspection, synthetic pointer and keyboard input).
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
-use std::sync::mpsc::{Receiver, Sender};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
+use std::time::Duration;
 
 use egui::{Align2, Rect, Sense, pos2, vec2};
 use loopcraft_engine::views::{self, Layout, Snap};
@@ -71,6 +74,61 @@ pub struct ControlRequest {
     pub method: String,
     pub params: Value,
     pub reply: Sender<Value>,
+    /// Set by whichever comes first: the app taking the request on, or its requester giving up
+    /// on it (see [`ask`]). A request given up on is never carried out.
+    taken: Arc<AtomicBool>,
+}
+
+impl ControlRequest {
+    pub fn new(method: impl Into<String>, params: Value, reply: Sender<Value>) -> Self {
+        ControlRequest { method: method.into(), params, reply, taken: Arc::default() }
+    }
+
+    /// The app takes the request on: false when its requester gave up on it first.
+    pub(crate) fn take(&self) -> bool {
+        !self.taken.swap(true, Ordering::AcqRel)
+    }
+}
+
+/// How long a request waits for a frame to take it on. The app answers once a frame, and a frame
+/// comes within a few milliseconds of being asked for, unless the window isn't being drawn.
+pub const UNDRAWN_AFTER: Duration = Duration::from_secs(2);
+
+/// How long a request the app has taken on may take to answer.
+pub const ANSWER_WITHIN: Duration = Duration::from_secs(30);
+
+/// What a requester hears when no frame took its request on in time.
+pub const UNDRAWN: &str = "the window isn't being drawn (it is minimised or hidden, or the screen is off or locked), so LoopCraft can't answer until it's visible; the request was not carried out";
+
+/// Sends one request to the app and waits for its reply, for a control channel on another thread
+/// than the app's. `wake` asks the app for a frame. A request no frame takes on within
+/// [`UNDRAWN_AFTER`] is given up on, and the reply says why ([`UNDRAWN`]): a window nobody can
+/// see is not drawn on every system (a Wayland compositor sends it no frames), and the app answers
+/// in its frames. One that was taken on is waited for up to [`ANSWER_WITHIN`].
+pub fn ask(requests: &Sender<ControlRequest>, method: &str, params: Value, wake: impl Fn()) -> Value {
+    ask_within(requests, method, params, wake, UNDRAWN_AFTER, ANSWER_WITHIN)
+}
+
+fn ask_within(requests: &Sender<ControlRequest>, method: &str, params: Value, wake: impl Fn(), undrawn: Duration, within: Duration) -> Value {
+    let failed = |error: &str| json!({"ok": false, "error": error});
+    let (reply, replies) = std::sync::mpsc::channel();
+    let request = ControlRequest::new(method, params, reply);
+    let taken = request.taken.clone();
+    if requests.send(request).is_err() {
+        return failed("the app is shutting down");
+    }
+    wake();
+    let unanswered = || failed(&format!("the app did not answer within {} s", within.as_secs()));
+    match replies.recv_timeout(undrawn) {
+        Ok(reply) => return reply,
+        Err(RecvTimeoutError::Disconnected) => return unanswered(),
+        Err(RecvTimeoutError::Timeout) => {}
+    }
+    // No frame took it on: it is withdrawn, unless one does so just now.
+    if !taken.swap(true, Ordering::AcqRel) {
+        return failed(UNDRAWN);
+    }
+    replies.recv_timeout(within.saturating_sub(undrawn)).unwrap_or_else(|_| unanswered())
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1526,10 +1584,15 @@ impl LoopcraftApp {
             bound.sort_by_key(|(s, _)| std::cmp::Reverse(u8::from(s.modifiers.shift) + u8::from(s.modifiers.alt) + u8::from(s.modifiers.command)));
             self.bound = (Some(revision), bound);
         }
+        // A key the typing keyboard plays is the piano's, whatever letter the layout prints on it.
+        let piano = self.piano_keys(ctx);
         // Lent out while the commands run: they borrow the whole app.
         let bound = std::mem::take(&mut self.bound.1);
         for (shortcut, target) in &bound {
             let shortcut = *shortcut;
+            if !shortcut.modifiers.any() && piano.contains(&shortcut.logical_key) {
+                continue;
+            }
             // Over the playlist, cut, copy, paste and duplicate are the playlist's; over the audio editor, its own.
             if let Bound::Command(id) = target
                 && (self.playlist.claims(ctx, id) || audioedit::claims(ctx, id))
@@ -1712,53 +1775,44 @@ impl LoopcraftApp {
     }
 
     /// The computer keyboard as a two-octave piano for the selected channel: Z S X D C… from C5,
-    /// Q 2 W 3 E… from C6 (see [`Self::play`]).
+    /// Q 2 W 3 E… from C6 (see [`Self::play`]). The keys are where those are on a US keyboard,
+    /// whatever the system's layout prints on them, so QWERTZ and AZERTY play the same shape.
     fn typing_keyboard(&mut self, ctx: &egui::Context) {
-        use egui::Key as K;
-        const KEYS: [(K, u8); 25] = [
-            (K::Z, 0),
-            (K::S, 1),
-            (K::X, 2),
-            (K::D, 3),
-            (K::C, 4),
-            (K::V, 5),
-            (K::G, 6),
-            (K::B, 7),
-            (K::H, 8),
-            (K::N, 9),
-            (K::J, 10),
-            (K::M, 11),
-            (K::Q, 12),
-            (K::Num2, 13),
-            (K::W, 14),
-            (K::Num3, 15),
-            (K::E, 16),
-            (K::R, 17),
-            (K::Num5, 18),
-            (K::T, 19),
-            (K::Num6, 20),
-            (K::Y, 21),
-            (K::Num7, 22),
-            (K::U, 23),
-            (K::I, 24),
-        ];
         if !self.session.typing_keyboard || ctx.text_edit_focused() {
             return;
         }
-        let events: Vec<(K, bool)> = ctx.input(|i| {
+        let events: Vec<(u8, bool)> = ctx.input(|i| {
             i.events
                 .iter()
                 .filter_map(|e| match e {
-                    egui::Event::Key { key, pressed, repeat: false, modifiers, .. } if !modifiers.any() => Some((*key, *pressed)),
+                    egui::Event::Key { key, physical_key, pressed, repeat: false, modifiers } if !modifiers.any() => {
+                        Some((typing_note(*key, *physical_key)?, *pressed))
+                    }
                     _ => None,
                 })
                 .collect()
         });
-        for (key, pressed) in events {
-            if let Some((_, offset)) = KEYS.iter().find(|(k, _)| *k == key) {
-                self.play(loopcraft_project::ROOT_KEY + offset, pressed, None);
-            }
+        for (offset, pressed) in events {
+            self.play(loopcraft_project::ROOT_KEY + offset, pressed, None);
         }
+    }
+
+    /// The keys pressed this frame that the typing keyboard plays, by the name they are pressed
+    /// under: a shortcut with no modifier on one of those (L where Colemak prints it on the U
+    /// key) leaves it to the piano.
+    fn piano_keys(&self, ctx: &egui::Context) -> Vec<egui::Key> {
+        if !self.session.typing_keyboard || ctx.text_edit_focused() {
+            return Vec::new();
+        }
+        ctx.input(|i| {
+            i.events
+                .iter()
+                .filter_map(|e| match e {
+                    egui::Event::Key { key, physical_key, pressed: true, modifiers, .. } if !modifiers.any() => typing_note(*key, *physical_key).map(|_| *key),
+                    _ => None,
+                })
+                .collect()
+        })
     }
 
     fn begin_frame(&mut self, ctx: &egui::Context) {
@@ -3158,6 +3212,47 @@ pub(crate) fn follow(scroll: &mut f32, tick: f32, page: f32, bar: u32) {
     }
 }
 
+/// The semitone above C5 that a key of the typing keyboard plays: `key` is the name the layout
+/// gives it, `physical` its place on a US keyboard (none for a key sent by name, from the control
+/// channel or a test: its name is its place). `None` for a key that plays nothing, and for a
+/// keypad digit that moves the cursor with Num Lock off (it has a digit's place).
+fn typing_note(key: egui::Key, physical: Option<egui::Key>) -> Option<u8> {
+    use egui::Key as K;
+    let moves = [K::ArrowDown, K::ArrowLeft, K::ArrowRight, K::ArrowUp, K::Home, K::End, K::PageUp, K::PageDown, K::Insert, K::Delete];
+    if moves.contains(&key) {
+        return None;
+    }
+    let key = physical.unwrap_or(key);
+    const KEYS: [(K, u8); 25] = [
+        (K::Z, 0),
+        (K::S, 1),
+        (K::X, 2),
+        (K::D, 3),
+        (K::C, 4),
+        (K::V, 5),
+        (K::G, 6),
+        (K::B, 7),
+        (K::H, 8),
+        (K::N, 9),
+        (K::J, 10),
+        (K::M, 11),
+        (K::Q, 12),
+        (K::Num2, 13),
+        (K::W, 14),
+        (K::Num3, 15),
+        (K::E, 16),
+        (K::R, 17),
+        (K::Num5, 18),
+        (K::T, 19),
+        (K::Num6, 20),
+        (K::Y, 21),
+        (K::Num7, 22),
+        (K::U, 23),
+        (K::I, 24),
+    ];
+    KEYS.iter().find(|(k, _)| *k == key).map(|&(_, offset)| offset)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -3215,6 +3310,69 @@ mod tests {
         let mut notes: Vec<_> = project.patterns[0].notes.get(&project.channels[0].id).into_iter().flatten().map(|n| (n.start, n.key, n.len)).collect();
         notes.sort_unstable();
         notes
+    }
+
+    #[test]
+    fn the_typing_keyboard_maps_the_us_rows_and_ignores_every_other_key() {
+        use egui::Key as K;
+        let notes: Vec<_> =
+            [K::Z, K::S, K::X, K::M, K::Q, K::Num2, K::W, K::Y, K::Num7, K::U, K::I].into_iter().map(|key| typing_note(key, Some(key))).collect();
+        assert_eq!(notes, [0, 1, 2, 11, 12, 13, 14, 21, 22, 23, 24].map(Some));
+        for key in [K::A, K::F, K::K, K::L, K::O, K::P, K::Num1, K::Num4, K::Num8, K::Num0, K::Escape, K::Space, K::Enter, K::F1, K::Comma] {
+            assert_eq!((typing_note(key, Some(key)), typing_note(key, None)), (None, None), "{key:?} plays nothing");
+        }
+        // Keypad 2, 3, 6, 7 with Num Lock off move the cursor, though they are where digits are.
+        for (key, place) in [(K::ArrowDown, K::Num2), (K::PageDown, K::Num3), (K::ArrowRight, K::Num6), (K::Home, K::Num7), (K::Delete, K::Z)] {
+            assert_eq!(typing_note(key, Some(place)), None, "{key:?} plays nothing");
+        }
+        // A number-row key plays by its place whatever the layout prints on it (AZERTY's " on 3).
+        assert_eq!(typing_note(K::Num2, Some(K::Num2)), Some(13));
+        assert_eq!(typing_note(K::Quote, Some(K::Num3)), Some(15));
+    }
+
+    #[test]
+    fn the_typing_keyboard_plays_where_the_key_is_whatever_the_layout_prints_on_it() {
+        use egui::Key as K;
+        let mut h = egui_kittest::Harness::builder().with_size(egui::vec2(1200.0, 800.0)).build_eframe(|_| LoopcraftApp::new(Session::default()));
+        h.run_steps(3);
+        let strike = |h: &mut egui_kittest::Harness<'_, LoopcraftApp>, key: K, physical_key: Option<K>| {
+            let stroke = |pressed| egui::Event::Key { key, physical_key, pressed, repeat: false, modifiers: egui::Modifiers::NONE };
+            h.event(stroke(true));
+            h.run_steps(2);
+            let held: Vec<u8> = h.state().held.iter().map(|&(note, ..)| note).collect();
+            h.event(stroke(false));
+            h.run_steps(2);
+            assert!(h.state().held.is_empty(), "{key:?} let go ends its note");
+            held
+        };
+        let root = loopcraft_project::ROOT_KEY;
+        // QWERTY: the letter is the place.
+        assert_eq!(strike(&mut h, K::Z, Some(K::Z)), [root]);
+        assert_eq!(strike(&mut h, K::Y, Some(K::Y)), [root + 21]);
+        // QWERTZ prints Y bottom left and Z in the top row: the bottom-left key is still C5, the top-row one A6.
+        assert_eq!(strike(&mut h, K::Y, Some(K::Z)), [root]);
+        assert_eq!(strike(&mut h, K::Z, Some(K::Y)), [root + 21]);
+        // AZERTY prints A where Q is and W where Z is.
+        assert_eq!(strike(&mut h, K::A, Some(K::Q)), [root + 12]);
+        assert_eq!(strike(&mut h, K::W, Some(K::Z)), [root]);
+        // A key sent by name has no place: its name is taken. A key off the piano plays nothing.
+        assert_eq!(strike(&mut h, K::X, None), [root + 2]);
+        assert!(strike(&mut h, K::Q, Some(K::A)).is_empty());
+        assert!(strike(&mut h, K::A, None).is_empty());
+        // Keypad 2 with Num Lock off is Down, not C♯6.
+        assert!(strike(&mut h, K::ArrowDown, Some(K::Num2)).is_empty());
+
+        // Colemak prints L, Pattern / song mode's key, where U is: that key plays B6 and the mode stays.
+        let song = h.state().session.song_mode;
+        assert_eq!(strike(&mut h, K::L, Some(K::U)), [root + 23]);
+        assert_eq!(h.state().session.song_mode, song, "the piano key is not the shortcut");
+        // Where L is on a US keyboard it plays nothing, so it is the shortcut there.
+        assert!(strike(&mut h, K::L, Some(K::L)).is_empty());
+        assert_ne!(h.state().session.song_mode, song);
+        // With the typing keyboard off every key is a shortcut again.
+        h.state_mut().session.typing_keyboard = false;
+        assert!(strike(&mut h, K::L, Some(K::U)).is_empty());
+        assert_eq!(h.state().session.song_mode, song);
     }
 
     #[test]

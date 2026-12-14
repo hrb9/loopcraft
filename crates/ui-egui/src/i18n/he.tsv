@@ -248,6 +248,7 @@
 	Change the notes, as one step to undo (Enter)	שינוי התווים בצעד ביטול אחד (Enter)
 	Change time marker	שינוי סימניית זמן
 	Change…	שינוי…
+	Channel	ערוץ
 	Channel colour	צבע ערוץ
 	Channel group: the channels the rack shows	קבוצת ערוצים: הערוצים המוצגים במתקן
 	Channel group: the channels the rack shows ({shown} of {total} channels)	קבוצת ערוצים: הערוצים המוצגים במתקן ({shown} מתוך {total} ערוצים)
@@ -259,6 +260,7 @@
 	Channel settings in instrument windows	הגדרות ערוץ בחלונות כלים
 	Channel settings: polyphony, cut groups, arpeggiator, echoes, timing, tuning and levels. Click to show or hide	הגדרות ערוץ: פוליפוניה, קבוצות חיתוך, ארפג'יאטור, הדים, תזמון, כוונון ועוצמות. לחיצה להצגה או הסתרה
 	Channel volume	עוצמת ערוץ
+	Channel: click to choose the channel whose notes start the envelope (with Trigger set to Channel), right-click to automate or link a controller	ערוץ: לחיצה לבחירת הערוץ שתוויו מפעילים את המעטפת (כאשר הטריגר מוגדר על ערוץ), לחיצה ימנית לאוטומציה או לקישור בקר
 	Channel: click to open the instrument, drag up or down to move it, right-click for more	ערוץ: לחיצה לפתיחת הכלי, גרירה מעלה או מטה להזזה, לחיצה ימנית לאפשרויות נוספות
 	Channel: click to select it	ערוץ: לחיצה לבחירה
 	Channels	ערוצים
@@ -391,6 +393,7 @@
 	Date	תאריך
 	Debugging log	יומן ניפוי שגיאות
 	Decay	דעיכה
+	Decay (ms)	דעיכה (מילישנ׳)
 	Decay (s)	דעיכה (שנ׳)
 	Declick (ms)	הסרת נקישות (מילישנ׳)
 	Default	ברירת מחדל
@@ -514,6 +517,7 @@
 	Env mod	אפנון מעטפת
 	Env time	זמן מעטפת
 	Envelope	מעטפת
+	Envelope Controller	בקר מעטפת
 	Equal parts	חלקים שווים
 	Equal power	עוצמה שווה
 	Equalizer	אקולייזר
@@ -555,6 +559,7 @@
 	Fill each 4 steps	מילוי כל 4 צעדים
 	Fill steps	מילוי צעדים
 	Filter	מסנן
+	Filter cutoff	תדר חיתוך מסנן
 	Find first empty	איתור ריק ראשון
 	Fine	עדין
 	Fine (Hz)	עדין (Hz)
@@ -779,7 +784,7 @@
 	Line {line}: {text} = {outcome}	שורה {line}: {text} = {outcome}
 	Linear	ליניארי
 	Link a controller	קישור בקר
-	Link peak controller	קישור בקר שיאים
+	Link controller	קישור בקר
 	Link to controller	קישור לבקר
 	Link to controller…	קישור לבקר…
 	Link to…: click, then move a knob or fader. Right-click unlinks	קישור אל…: לחיצה ואז הזזת כפתור סיבובי או מחוון. לחיצה ימנית מנתקת
@@ -2029,6 +2034,7 @@
 	bar {bar} step {step}, {long}	תיבה {bar} צעד {step}, {long}
 	bar {bar} · beat {beat} · +{tick}	תיבה {bar} · פעימה {beat} · +{tick}
 	bar {n}	תיבה {n}
+	cutoff	תדר חיתוך
 	down	מטה
 	fine	כוונון עדין
 	frames	מסגרות
@@ -2047,6 +2053,7 @@
 	playing, stopping at the next line	בניגון, עצירה בגבול הבא
 	queued	בתור להפעלה
 	random	אקראי
+	resonance	תהודה
 	saw	שן מסור
 	silent	שקט
 	sine	סינוס

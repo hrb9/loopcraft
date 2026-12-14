@@ -30,7 +30,7 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use loopcraft_audio::channel::{self, Event, Played};
+use loopcraft_audio::channel::{self, Event, Played, Tone};
 use loopcraft_dsp::SoundFont;
 use loopcraft_midi::{self as midi, What, cc};
 use loopcraft_project::{
@@ -128,6 +128,7 @@ pub struct ImportOptions {
     pub patterns: Patterns,
     pub bars: u32,
     /// Whether the file's tempo map becomes the project's: yes unless the notes go into a pattern.
+    /// A file with no tempo event leaves a project it is added to at its own tempo (and gives a new one 120).
     pub tempo: Option<bool>,
     /// The grid note starts are moved to, in ticks; 0 leaves them.
     pub quantize: u32,
@@ -1117,7 +1118,8 @@ fn place(project: &mut Project, (parts, feeds): (Vec<Part>, &Feeds), file: &Sour
     for part in parts {
         let channel = channel_for(&part, font.map(|font| (o.soundfont.as_str(), font)), r);
         let (kind, kit) = (channel.plugin.kind, channel.plugin.kind == PluginKind::DrumMachine);
-        let index = project.add_channel(channel);
+        // (A new project has room for every part; the open one was asked for it first.)
+        let Some(index) = project.add_channel(channel) else { break };
         let id = project.channels.get(index).map_or(0, |c| c.id);
         let followed = part.follows.and_then(|(source, state)| Some(feeds.get(&source)?.curves(state)));
         // The modulation wheel moves the instrument's parameter for it, if it has one; else it is counted.
@@ -1219,8 +1221,9 @@ fn place(project: &mut Project, (parts, feeds): (Vec<Part>, &Feeds), file: &Sour
     }
 
     // The tempo map: the project's tempo is the file's first, and a file that changes its tempo
-    // gets a curve of steps, as a file's tempo changes are.
-    if o.tempo.unwrap_or(true) {
+    // gets a curve of steps, as a file's tempo changes are. A file with no tempo at all plays at
+    // 120 on its own, as a new project for it does; a project it is added to keeps its own.
+    if o.tempo.unwrap_or(true) && (new || !smf.tempos.is_empty()) {
         let mut map: Vec<(u32, f32)> = smf.tempos.iter().map(|t| (t.tick.min(MAX_TICK), tempo_of(t.bpm))).collect();
         if smf.tempos.iter().any(|t| !(f64::from(TEMPO_RANGE.0)..=f64::from(TEMPO_RANGE.1)).contains(&t.bpm)) {
             r.warn(format!("a tempo outside {} to {} BPM was brought into that range", TEMPO_RANGE.0, TEMPO_RANGE.1));
@@ -1313,6 +1316,10 @@ fn import(s: &mut Session, path: &str, o: &ImportOptions) -> Result<Value> {
     }
     if o.mode == Mode::IntoPattern {
         return into_pattern(s, parts, &feeds, o, r);
+    }
+    // A channel a part: all of them fit the rack, or none is added.
+    if o.mode != Mode::NewProject {
+        crate::commands::room_in_rack(s, parts.len())?;
     }
     let merged = parts.iter_mut().map(|part| part.settle(&feeds)).sum();
     r.lost("controller changes of MIDI channels merged into a channel that follows another's", merged);
@@ -1491,6 +1498,7 @@ fn file_of(project: &Project, pattern: usize, song: bool, single: bool, expand: 
                 }
                 r.lost("note pans", usize::from(n.pan != 0.0));
                 r.lost("note fine pitches", usize::from(n.fine != 0.0));
+                r.lost("note filter cutoffs and resonances", usize::from(n.cutoff != 0.0 || n.resonance != 0.0));
                 events.clear();
                 if expand {
                     chord.clear();
@@ -1500,15 +1508,34 @@ fn file_of(project: &Project, pattern: usize, song: bool, single: bool, expand: 
                         if together.next().is_some_and(|first| !std::ptr::eq(first, n)) {
                             continue;
                         }
-                        chord.extend(std::iter::once(n).chain(together).take(16).map(|m| m.key));
-                        chord.sort_unstable();
-                        chord.dedup();
+                        // (A MIDI file has no note filter: the tones are their keys.)
+                        chord.extend(std::iter::once(n).chain(together).take(16).map(|m| Tone::of(m.key)));
+                        Tone::order(&mut chord);
                     }
                     let seed = n.start.wrapping_mul(131).wrapping_add(*id);
-                    let played = Played { key: n.key, vel: n.vel, pan: n.pan, fine: n.fine.clamp(-100.0, 100.0) / 100.0, len: f64::from(n.len.max(1)), seed };
+                    let played = Played {
+                        key: n.key,
+                        vel: n.vel,
+                        pan: n.pan,
+                        fine: n.fine.clamp(-100.0, 100.0) / 100.0,
+                        cutoff: 0.0,
+                        resonance: 0.0,
+                        len: f64::from(n.len.max(1)),
+                        seed,
+                    };
                     channel::expand(&project.channels, ch, &played, &chord, &mut events);
                 } else {
-                    events.push(Event { channel: ch, at: 0.0, key: n.key, vel: n.vel, pan: 0.0, fine: 0.0, len: f64::from(n.len.max(1)) });
+                    events.push(Event {
+                        channel: ch,
+                        at: 0.0,
+                        key: n.key,
+                        vel: n.vel,
+                        pan: 0.0,
+                        fine: 0.0,
+                        cutoff: 0.0,
+                        resonance: 0.0,
+                        len: f64::from(n.len.max(1)),
+                    });
                 }
                 for e in &events {
                     let (Some(out), Some(owner), Some(on)) = (notes.get_mut(e.channel), project.channels.get(e.channel), midi_channels.get(e.channel)) else {
