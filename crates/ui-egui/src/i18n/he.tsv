@@ -18,12 +18,12 @@
 	(frozen)	(מוקפא)
 	(none)	(ללא)
 	0 cents	0 סנט
-	1 bar	תיבה 1
-	1 beat	פעימה 1
-	1 octave	אוקטבה 1
+	1 bar	תיבה אחת
+	1 beat	פעימה אחת
+	1 octave	אוקטבה אחת
 	1 s	1 שנ׳
-	1 step	צעד 1
-	1 voice	קול 1
+	1 step	צעד אחד
+	1 voice	קול אחד
 	1.5 steps	1.5 צעדים
 	1/2 bar	1/2 תיבה
 	1/2 beat	1/2 פעימה
@@ -535,7 +535,7 @@
 	Export the song as a WAV file	ייצוא השיר כקובץ WAV
 	Export…	ייצוא…
 	External clock	שעון חיצוני
-	FIT	התאם
+	FIT	התאמה
 	FLAC	FLAC
 	FLAC file…	קובץ FLAC…
 	FM Synth	סינתיסייזר FM
@@ -945,7 +945,7 @@
 	Move channel up	הזזת ערוץ מעלה
 	Move channels to group	העברת ערוצים לקבוצה
 	Move clips	הזזת קליפים
-	Move down	העברה מטה
+	Move down	העברה למטה
 	Move effect	הזזת אפקט
 	Move left	העברה שמאלה
 	Move mixer track	הזזת ערוץ מיקסר
@@ -957,7 +957,7 @@
 	Move right	העברה ימינה
 	Move to group	העברה לקבוצה
 	Move track	הזזת רצועה
-	Move up	העברה מעלה
+	Move up	העברה למעלה
 	Moves the selection up or down by the semitones chosen, as long as it was	מזיז את הבחירה מעלה או מטה בחצאי הטונים שנבחרו, תוך שמירת אורכה
 	Moves the start of every note to the nearest line of this grid	מצמיד את תחילת כל תו לקו הרשת הקרוב ביותר
 	Multiband Compressor	קומפרסור רב-פסים
