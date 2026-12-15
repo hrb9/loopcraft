@@ -23,7 +23,10 @@ pub use plugins::{
     freq_shifter, granular, imager, lofi, loudness, maximizer, multiband, osc3, parametric_eq, peak_controller, pitch_shifter, sampler, shaper, slicer,
     soundfont, strings, stutter, tone_gen, tuner, vocoder, wavetable,
 };
-pub use sanitise::{CLIP_GAIN_DB, MAX_ARRANGEMENTS, MAX_CHANNELS, MAX_EFFECTS, MAX_INSERTS, MAX_LINKS, MAX_PATH, MAX_POINTS, MAX_TICK, MAX_TRACKS, VERSION};
+pub use sanitise::{
+    CLIP_GAIN_DB, MAX_ARRANGEMENTS, MAX_CHANNELS, MAX_EFFECTS, MAX_INSERTS, MAX_LINKS, MAX_PATH, MAX_POINTS, MAX_SURFACE, MAX_SURFACE_NAME, MAX_TICK,
+    MAX_TRACKS, VERSION,
+};
 pub use settings::{ARPS, ChannelSettings, DIVISIONS, Setting, division};
 
 /// Ticks per quarter note.
@@ -61,11 +64,15 @@ pub struct Note {
     /// A slide note starts no sound of its own: it glides the notes its channel is holding to
     /// its key over its length.
     pub slide: bool,
+    /// A portamento note starts at the pitch of the note its channel played before it and glides
+    /// to its own key over the channel's porta time. Left out of the file when off.
+    #[serde(skip_serializing_if = "is_false")]
+    pub porta: bool,
 }
 
 impl Default for Note {
     fn default() -> Self {
-        Note { start: 0, len: STEP, key: ROOT_KEY, vel: 0.78, pan: 0.0, fine: 0.0, cutoff: 0.0, resonance: 0.0, muted: false, slide: false }
+        Note { start: 0, len: STEP, key: ROOT_KEY, vel: 0.78, pan: 0.0, fine: 0.0, cutoff: 0.0, resonance: 0.0, muted: false, slide: false, porta: false }
     }
 }
 
@@ -329,6 +336,10 @@ fn is_zero(n: &u32) -> bool {
     *n == 0
 }
 
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
 /// What an automation clip drives. Curve values are 0..1 and map onto the target's own range
 /// ([`Project::automation_scale`]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -443,6 +454,30 @@ pub struct ControllerLink {
     pub channel: u8,
     pub cc: u8,
     pub target: Target,
+}
+
+/// What a control of the user's own control surface looks like and how it moves.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ControlKind {
+    /// Turned: sweeps its parameter across its range.
+    #[default]
+    Knob,
+    /// Pushed up and down: sweeps its parameter across its range.
+    Slider,
+    /// Pressed: switches its parameter between the bottom and the top of its range.
+    Button,
+}
+
+/// A control of the control surface (Tools ▸ Control creator): a knob, slider or button the user
+/// named, which moves `target` across its range as a linked hardware controller does. Linked to
+/// nothing, it moves nothing.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct SurfaceControl {
+    pub kind: ControlKind,
+    pub name: String,
+    pub target: Option<Target>,
 }
 
 impl Project {
@@ -808,6 +843,8 @@ pub struct Project {
     /// MIDI remote control: which controller moves which parameter. Kept with the project, as the
     /// targets are its channels and mixer tracks.
     pub controllers: Vec<ControllerLink>,
+    /// The control surface built in Tools ▸ Control creator, in the order it lays its controls out.
+    pub surface: Vec<SurfaceControl>,
     /// Every arrangement of the song, in the playlist's order; at least one. A file from before
     /// there were several loads as one.
     pub arrangements: Vec<Arrangement>,
@@ -844,6 +881,7 @@ impl Default for Project {
             info: ProjectInfo::default(),
             mixer: vec![Insert::default(); DEFAULT_INSERTS],
             controllers: Vec::new(),
+            surface: Vec::new(),
             arrangements: vec![Arrangement { name: "Arrangement 1".into(), ..Arrangement::default() }],
             arrangement: 0,
             jumps: perform::Quantize::None,
@@ -1125,6 +1163,18 @@ mod tests {
         }
         assert_eq!(serde_json::from_str::<Pattern>(r#"{"name": "Old"}"#).unwrap().bars, 0);
         assert!(!p.patterns[0].step_on(1, 0) && !p.patterns[0].step_on(9, 0));
+    }
+
+    #[test]
+    fn a_note_writes_its_portamento_flag_only_when_it_is_on() {
+        let plain = serde_json::to_value(Note::default()).unwrap();
+        assert!(plain.get("porta").is_none() && plain.get("slide").is_some(), "{plain}");
+        let flagged = Note { porta: true, ..Note::default() };
+        let json = serde_json::to_string(&flagged).unwrap();
+        assert!(json.contains("\"porta\":true"));
+        assert_eq!(serde_json::from_str::<Note>(&json).unwrap(), flagged);
+        // A note from before the flag is a plain one.
+        assert!(!serde_json::from_str::<Note>(r#"{"start": 0, "len": 24, "key": 60, "slide": true}"#).unwrap().porta);
     }
 
     #[test]

@@ -84,26 +84,34 @@
 	Accent	הדגשה
 	Accept	קבלה
 	Add	הוספה
+	Add a button to the surface: it switches the parameter it is linked to off and on	הוספת לחצן למשטח: מפעיל ומכבה את הפרמטר המקושר אליו
 	Add a channel	הוספת ערוץ
 	Add a channel to edit its notes	יש להוסיף ערוץ כדי לערוך את תוויו
+	Add a control, then right-click it to link it to the last parameter you tweaked	יש להוסיף פקד, ואז ללחוץ עליו בלחיצה ימנית כדי לקשר אותו לפרמטר האחרון ששונה
 	Add a folder of yours: its audio, MIDI and project files are listed and searched here	הוספת תיקייה אישית: קובצי השמע, ה-MIDI והפרויקטים שבה יוצגו וייכללו בחיפוש כאן
 	Add a folder to the browser	הוספת תיקייה לדפדפן
 	Add a folder…	הוספת תיקייה…
+	Add a knob to the surface: it sweeps the parameter it is linked to	הוספת כפתור סיבובי למשטח: משנה ברציפות את הפרמטר המקושר אליו
 	Add a mixer track after this one	הוספת ערוץ מיקסר אחרי ערוץ זה
+	Add a slider to the surface: it sweeps the parameter it is linked to	הוספת מחוון למשטח: משנה ברציפות את הפרמטר המקושר אליו
 	Add arrangement	הוספת עיבוד
 	Add as channel	הוספה כערוץ
 	Add as new channel	הוספה כערוץ חדש
+	Add button	הוספת לחצן
 	Add channel	הוספת ערוץ
 	Add clip	הוספת קליפ
 	Add effect	הוספת אפקט
 	Add folder to browser	הוספת תיקייה לדפדפן
 	Add folder…	הוספת תיקייה…
 	Add installed plugin	הוספת תוסף מותקן
+	Add knob	הוספת כפתור
 	Add mixer track	הוספת ערוץ מיקסר
 	Add note	הוספת תו
 	Add note at cursor	הוספת תו בסמן
 	Add or move an automation point	הוספה או הזזה של נקודת אוטומציה
 	Add signature change here…	הוספת שינוי משקל כאן…
+	Add slider	הוספת מחוון
+	Add surface control	הוספת פקד משטח
 	Add tempo change	הוספת שינוי טמפו
 	Add tempo change here	הוספת שינוי טמפו כאן
 	Add time marker	הוספת סימניית זמן
@@ -349,6 +357,7 @@
 	Contended blocks: blocks left silent because the engine was held; it stands still on a healthy engine	בלוקים מעוכבים: בלוקים שנותרו שקטים עקב עיכוב במנוע; נשאר יציב במנוע תקין
 	Contributor credits unavailable	נתוני התורמים אינם זמינים
 	Contributors	תורמים
+	Control creator	יוצר בקרים
 	Controller moved	בקר הוזז
 	Converts the whole sample to the rate chosen	ממיר את כל הדגימה לקצב הדגימה שנבחר
 	Convolution Reverb	הידהוד קונבולוציה
@@ -490,6 +499,7 @@
 	Edit in the editor	פתיחה בעורך
 	Edit sample	עריכת דגימה
 	Edit sample…	עריכת דגימה…
+	Edit surface control	עריכת פקד משטח
 	Edit tempo curve	עריכת עקומת טמפו
 	Edit tempo curve…	עריכת עקומת טמפו…
 	Editor shown	הצגת עורך
@@ -788,8 +798,11 @@
 	Linear	ליניארי
 	Link a controller	קישור בקר
 	Link controller	קישור בקר
+	Link surface control	קישור פקד משטח
 	Link to controller	קישור לבקר
 	Link to controller…	קישור לבקר…
+	Link to last tweaked parameter	קישור לפרמטר האחרון ששונה
+	Link to {label}	קישור אל {label}
 	Link to…: click, then move a knob or fader. Right-click unlinks	קישור אל…: לחיצה ואז הזזת כפתור סיבובי או מחוון. לחיצה ימנית מנתקת
 	Linked controllers move their parameters	הבקרים המקושרים מפעילים את הפרמטרים שלהם
 	List a folder	הצגת תכולת תיקייה
@@ -877,6 +890,9 @@
 	Make a Slicer channel that starts a slice at each marker	יצירת ערוץ פורס שמתחיל חיתוך בכל סימניה
 	Make a drum kit of the selected	יצירת מערכת תופים מהערוצים הנבחרים
 	Make clip unique	הפיכת קליפ לייחודי
+	Make it a button	הפיכה ללחצן
+	Make it a knob	הפיכה לכפתור סיבובי
+	Make it a slider	הפיכה למחוון
 	Make the tempo found the sampler's own: with stretch on, it follows the song's	קביעת הטמפו שנמצא כטמפו של הדוגם: כשמתיחה פעילה, הוא יעקוב אחר טמפו השיר
 	Make unique	הפיכה לייחודי
 	Makes the selection as many times as long as chosen, at its own pitch	משנה את אורך הבחירה לפי היחס שנבחר, בשמירת גובה הצליל
@@ -955,6 +971,7 @@
 	Move notes up	הזזת תווים מעלה
 	Move pattern	הזזת תבנית
 	Move right	העברה ימינה
+	Move surface control	הזזת פקד משטח
 	Move to group	העברה לקבוצה
 	Move track	הזזת רצועה
 	Move up	העברה למעלה
@@ -1016,6 +1033,7 @@
 	Normalise	נרמול
 	Normalise to	נרמול אל
 	Not available	לא זמין
+	Not linked	לא מקושר
 	Notch	חוסם פס צר (Notch)
 	Note properties	מאפייני תו
 	Note properties: change by	מאפייני תווים: שינוי יחסי
@@ -1352,7 +1370,12 @@
 	Point value	ערך נקודה
 	Points land on the grid the snap setting names	הנקודות נצמדות לרשת שהוגדרה בהגדרת ההצמדה
 	Polyphony, cut, arpeggio, echo, time, tuning	פוליפוניה, חיתוך, ארפג'יו, הד, תזמון, כוונון
+	Porta	פורטמנטו
 	Porta ms	גלישה (מילישנ׳)
+	Portamento	פורטמנטו
+	Portamento notes	תווי פורטמנטו
+	Portamento on or off	פורטמנטו מופעל או כבוי
+	Portamento: the notes drawn and painted glide in from the note played before them, over the channel's Porta time	פורטמנטו: התווים שצוירו גולשים מהתו שנוגן לפניהם לאורך זמן הפורטמנטו של הערוץ
 	Pos jitter	ריטוט מיקום
 	Position	מיקום
 	Position: where the playhead is, as bar, step and tick	מיקום: מיקום סמן הניגון לפי תיבה, צעד וטיק
@@ -1458,10 +1481,12 @@
 	Remove folder	הסרת תיקייה
 	Remove folder from browser	הסרת תיקייה מהדפדפן
 	Remove from favourites	הסרה ממועדפים
+	Remove surface control	הסרת פקד משטח
 	Remove this link	הסרת קישור זה
 	Rename and color	שינוי שם וצבע
 	Rename arrangement	שינוי שם העיבוד
 	Rename channel	שינוי שם הערוץ
+	Rename control	שינוי שם הפקד
 	Rename marker	שינוי שם הסימנייה
 	Rename mixer track	שינוי שם ערוץ המיקסר
 	Rename pattern	שינוי שם התבנית
@@ -1668,6 +1693,7 @@
 	Slide	גלישה (Slide)
 	Slide notes	גלישת תווים
 	Slide on or off	גלישה מופעלת או כבויה
+	Slide: the notes drawn and painted glide the notes sounding under them to their pitch, and start no sound	גלישה: התווים שצוירו גורמים לתווים הנשמעים מתחתם לגלוש אל גובה הצליל שלהם, מבלי להפעיל צליל חדש
 	Slot {slot}	חריץ {slot}
 	Slow start	התחלה איטית
 	Smaller is more immediate, larger is safer from crackle	ערך קטן מגיב מהר יותר, ערך גדול מונע פצפוצים
@@ -1949,6 +1975,8 @@
 	Ungroup	פירוק קבוצה
 	Ungroup clips	פירוק קבוצת קליפים
 	Unison	יוניסון
+	Unlink	ניתוק קישור
+	Unlink surface control	ניתוק קישור פקד משטח
 	Unlock all playlist tracks from content	שחרור כל רצועות רשימת ההשמעה מהתוכן
 	Unlock from content	שחרור מהתוכן
 	Unmute	ביטול השתקה
@@ -2063,6 +2091,7 @@
 	pan	צידוד
 	playing	בניגון
 	playing, stopping at the next line	בניגון, עצירה בגבול הבא
+	portamento	פורטמנטו
 	queued	בתור להפעלה
 	random	אקראי
 	resonance	תהודה
@@ -2115,6 +2144,8 @@
 	{name} · {secs} s · {rate} Hz · {channels}	{name} · {secs} שנ׳ · {rate} Hz · {channels}
 	{name}, slot {slot}	{name}, חריץ {slot}
 	{name}, track {track}, {place}	{name}, רצועה {track}, {place}
+	{name}: linked to nothing. Tweak a parameter, then right-click this and link it	{name}: אינו מקושר לכלום. יש לשנות פרמטר, ואז ללחוץ כאן בלחיצה ימנית ולקשר אותו
+	{name}: moves {target}. Right-click to link, rename or remove	{name}: שולט ב-{target}. לחיצה ימנית לקישור, שינוי שם או הסרה
 	{n} channels	{n} ערוצים
 	{n} points	{n} נקודות
 	{off} LU against the target	{off} LU ביחס ליעד
