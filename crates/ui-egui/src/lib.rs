@@ -1318,26 +1318,26 @@ impl LoopcraftApp {
     fn show_confirm(&mut self, ctx: &egui::Context) {
         let Some(confirm) = self.confirm.take() else { return };
         self.focus.dialog(egui::Id::new("confirm"));
-        let (title, text, buttons): (&str, String, &[&str]) = match &confirm {
+        let (title, text, buttons): (&str, String, &[(&str, &str)]) = match &confirm {
             Confirm::Unsaved(..) => (
                 i18n::tl!("Unsaved changes"),
                 i18n::tl!("This project has changes that are not saved.").into(),
-                &[i18n::tl!("Save"), i18n::tl!("Don't save"), i18n::tl!("Cancel")],
+                &[(i18n::tl!("Save"), "save"), (i18n::tl!("Don't save"), "dontsave"), (i18n::tl!("Cancel"), "cancel")],
             ),
             Confirm::Replace(params) => (
                 i18n::tl!("Replace preset?"),
                 i18n::fmt("You already have a preset called \"{name}\".", &[("name", params["name"].as_str().unwrap_or_default())]),
-                &[i18n::tl!("Replace"), i18n::tl!("Cancel")],
+                &[(i18n::tl!("Replace"), "replace"), (i18n::tl!("Cancel"), "cancel")],
             ),
             Confirm::Jobs(..) => (
                 i18n::tl!("Still rendering"),
                 i18n::tl!("A render is still running in the background.").into(),
-                &[i18n::tl!("Wait"), i18n::tl!("Cancel job"), i18n::tl!("Keep working")],
+                &[(i18n::tl!("Wait"), "wait"), (i18n::tl!("Cancel job"), "canceljob"), (i18n::tl!("Keep working"), "keepworking")],
             ),
             Confirm::Recover => (
                 i18n::tl!("Recover your work?"),
                 i18n::tl!("LoopCraft did not close cleanly last time. The work that was not saved has been kept.").into(),
-                &[i18n::tl!("Recover"), i18n::tl!("Discard")],
+                &[(i18n::tl!("Recover"), "recover"), (i18n::tl!("Discard"), "discard")],
             ),
         };
         let mut picked = None;
@@ -1353,22 +1353,10 @@ impl LoopcraftApp {
                 ui.add_space(10.0);
                 ui.horizontal(|ui| {
                     ui.add_space(10.0);
-                    for (i, label) in buttons.iter().enumerate() {
+                    for (i, (label, reg_id)) in buttons.iter().enumerate() {
                         let button = i18n::padded_button(ui, label);
                         // The padding is for the eye: a screen reader hears the word.
                         widgets::access(self, ui, button.id, |node| node.set_label(*label));
-                        let reg_id = match i {
-                            _ if *label == i18n::t("Save") => "save",
-                            _ if *label == i18n::t("Don't save") => "dontsave",
-                            _ if *label == i18n::t("Cancel") => "cancel",
-                            _ if *label == i18n::t("Replace") => "replace",
-                            _ if *label == i18n::t("Wait") => "wait",
-                            _ if *label == i18n::t("Cancel job") => "canceljob",
-                            _ if *label == i18n::t("Keep working") => "keepworking",
-                            _ if *label == i18n::t("Recover") => "recover",
-                            _ if *label == i18n::t("Discard") => "discard",
-                            _ => "",
-                        };
                         self.register(&format!("confirm.{reg_id}"), button.rect);
                         if button.clicked() {
                             picked = Some(i);
@@ -1382,7 +1370,7 @@ impl LoopcraftApp {
         if picked.is_none() && pressed(egui::Key::Enter) {
             picked = Some(0);
         } else if picked.is_none() && pressed(egui::Key::Escape) {
-            picked = buttons.iter().position(|label| *label == i18n::t("Cancel") || *label == i18n::t("Keep working"));
+            picked = buttons.iter().position(|(_, reg_id)| matches!(*reg_id, "cancel" | "keepworking"));
         }
         match (confirm, picked) {
             (confirm, None) => self.confirm = Some(confirm),

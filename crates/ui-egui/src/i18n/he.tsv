@@ -443,7 +443,7 @@
 	Diagnostics	אבחון
 	Diagnostics copied	נתוני האבחון הועתקו
 	Dim	מוקטן
-	Discard	התעלמות
+	Discard	ביטול
 	Discard recovered work	מחיקת עבודה ששוחזרה
 	Dismiss	סגירה
 	Distortion	עיוות (Distortion)
@@ -849,7 +849,7 @@
 	Loop region	אזור לופ
 	Loop start	תחילת לופ
 	Loop the time selection	הגדרת לופ מטווח הזמן הנבחר
-	LoopCraft did not close cleanly last time. The work that was not saved has been kept.	LoopCraft לא נסגרה כראוי בפעם הקודמת. העבודה שלא נשמרה נשמרה לשחזור.
+	LoopCraft did not close cleanly last time. The work that was not saved has been kept.	LoopCraft לא נסגר כראוי בפעם הקודמת. העבודה שלא נשמרה הוחזקה לשחזור.
 	LoopCraft on GitHub	LoopCraft ב-GitHub
 	LoopCraft website	אתר LoopCraft
 	Loudness	עוצמת שמע
@@ -1882,7 +1882,7 @@
 	The start of the song	תחילת השיר
 	The system keeps its copy, cut and paste keys: press other keys (Esc cancels)	המערכת שומרת את מקשי ההעתקה, הגזירה וההדבקה שלה: יש להקיש מקשים אחרים (Esc מבטל)
 	The tail ends at silence, or after this long	הזנב מסתיים בשקט, או לאחר משך זה
-	The take reached {minutes} minutes, the longest LoopCraft records: it was kept, and recording stopped	הטייק הגיע ל-{minutes} דקות, האורך המרבי שלוקח LoopCraft: הוא נשמר, וההקלטה נעצרה
+	The take reached {minutes} minutes, the longest LoopCraft records: it was kept, and recording stopped	הטייק הגיע ל־{minutes} דקות, האורך המרבי ש־LoopCraft מקליט: הוא נשמר, וההקלטה נעצרה
 	The time from one arpeggio note to the next	הזמן מתו ארפג'יו אחד לבא אחריו
 	The time signature the song starts in, which patterns are written in: double-click to type another	משקל הפתיחה של השיר, שבו נכתבות התבניות: לחיצה כפולה להקלדת משקל אחר
 	The whole answer of the line picked in the list	התשובה המלאה של השורה שנבחרה ברשימה

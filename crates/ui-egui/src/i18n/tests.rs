@@ -678,6 +678,33 @@ fn rtl_accesskit_logical_labels_and_mirrored_layout() {
 }
 
 #[test]
+fn rtl_recover_confirm_keeps_discard_id_and_ignores_escape() {
+    let _guard = lock_i18n();
+    let mut rig = Rig::hosted(Session::default(), 0.25, |mut app| {
+        app.confirm = Some(crate::Confirm::Recover);
+        app
+    });
+    rig.run("options.set", serde_json::json!({"language": "he"}));
+    rig.h.step();
+
+    // Both "Cancel" and "Discard" translate to "ביטול" in Hebrew; button IDs and Escape handling
+    // must match canonical action IDs rather than translated labels.
+    assert_eq!(t("Cancel"), "ביטול");
+    assert_eq!(t("Discard"), "ביטול");
+    assert!(rig.has("confirm.recover"), "expected confirm.recover automation ID");
+    assert!(rig.has("confirm.discard"), "expected confirm.discard automation ID");
+    assert!(!rig.has("confirm.cancel"), "Discard must not register as confirm.cancel");
+
+    // Pressing Escape on the recovery dialog must not match "Discard" and drop unsaved work.
+    rig.key("Escape");
+    rig.frames(2);
+    assert!(rig.has("confirm.discard"), "Escape must leave the recovery dialog open");
+
+    rig.run("options.set", serde_json::json!({"language": "auto"}));
+    assert_eq!(current(), Lang::EN);
+}
+
+#[test]
 fn ui_sources_route_widgets_through_i18n_and_shared_wrappers() {
     let src_dir = crate_root().join("src");
     for entry in std::fs::read_dir(&src_dir).expect("read ui-egui/src") {
