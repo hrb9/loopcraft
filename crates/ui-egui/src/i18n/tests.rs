@@ -579,7 +579,7 @@ fn rtl_singleline_edit_maps_left_edge_click_to_logical_end() {
             let resp = singleline_edit(
                 ui,
                 val,
-                SingleLineEdit { id: Some(egui::Id::new("rtl_test_edit")), desired_width: 200.0, horizontal_align: egui::Align::Max, ..Default::default() },
+                SingleLineEdit { id: Some(egui::Id::unique("rtl_test_edit")), desired_width: 200.0, horizontal_align: egui::Align::Max, ..Default::default() },
             );
             *rect = resp.rect;
         });

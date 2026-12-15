@@ -255,7 +255,7 @@ fn window(
     frame: egui::Frame,
     body: impl FnOnce(&mut LoopcraftApp, &mut Ui),
 ) -> bool {
-    widgets::window(app, ctx, egui::Id::new(("controllers", id_key)), title, at, workspace, frame, body)
+    widgets::window(app, ctx, egui::Id::unique(("controllers", id_key)), title, at, workspace, frame, body)
 }
 
 pub fn show(app: &mut LoopcraftApp, ctx: &egui::Context, workspace: Rect, frame: egui::Frame) {

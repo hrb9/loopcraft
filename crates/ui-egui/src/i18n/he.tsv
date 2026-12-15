@@ -176,6 +176,7 @@
 	Auto-Pan	צידוד אוטומטי
 	Auto-pan	צידוד אוטומטי
 	Auto: follow the notes	אוטומטי: מעקב אחר התווים
+	Automate a parameter…	יצירת אוטומציה לפרמטר…
 	Automation clip LFO	LFO של קליפ אוטומציה
 	Automation clip properties	מאפייני קליפ אוטומציה
 	Automation clip: click to add a point, drag a point, drag the middle of a stretch to bend it. Right-click a point for its menu; double-click opens the curve's editor	קליפ אוטומציה: לחיצה מוסיפה נקודה, גרירה מזיזה נקודה, וגרירת אמצע המקטע מכופפת אותו. לחיצה ימנית על נקודה פותחת תפריט; לחיצה כפולה פותחת את עורך העקומה
@@ -700,6 +701,7 @@
 	Impulse response: loading one from a file is in the desktop app; right-click to go back to the synthesised space	תגובת הלם: טעינה מקובץ זמינה ביישום שולחן העבודה; לחיצה ימנית לחזרה למרחב המסונתז
 	In pitch	בגובה הצליל
 	In time	בזמן
+	Include master	הכללת הערוץ הראשי
 	Input	קלט
 	Input device	התקן קלט
 	Input monitoring: {error}	ניטור קלט: {error}
@@ -890,6 +892,7 @@
 	Make a Drum Pads channel with a pad for each stretch between the markers	יצירת ערוץ משטחי תופים עם משטח לכל מקטע בין הסימניות
 	Make a Slicer channel that starts a slice at each marker	יצירת ערוץ פורס שמתחיל חיתוך בכל סימניה
 	Make a drum kit of the selected	יצירת מערכת תופים מהערוצים הנבחרים
+	Make an automation clip of one of the plugin's parameters	יצירת קליפ אוטומציה לאחד מפרמטרי התוסף
 	Make clip unique	הפיכת קליפ לייחודי
 	Make it a button	הפיכה ללחצן
 	Make it a knob	הפיכה לכפתור סיבובי
@@ -935,6 +938,7 @@
 	Mix paste	הדבקה במיזוג
 	Mixer	מיקסר
 	Mixer layout	פריסת מיקסר
+	Mixer track	ערוץ מיקסר
 	Mixer track colour	צבע ערוץ מיקסר
 	Mixer track panning	צידוד ערוץ מיקסר
 	Mixer track settings	הגדרות ערוץ מיקסר
@@ -1024,6 +1028,7 @@
 	No instrument or effect has that in its name.	אין כלי או אפקט שצירוף זה מופיע בשמו.
 	No loop region is set: mark one in the playlist first	לא הוגדר אזור לופ: יש לסמן אזור ברשימת ההשמעה תחילה
 	No mixer track of this project has an effect.	באף ערוץ מיקסר בפרויקט זה אין אפקט.
+	No parameters to automate	אין פרמטרים לאוטומציה
 	No recent projects	אין פרויקטים אחרונים
 	No tags yet: tag a row from its menu	אין תגיות עדיין: ניתן לתייג שורה מתוך התפריט שלה
 	Noise	רעש
@@ -1358,6 +1363,7 @@
 	Play the sample	ניגון הדגימה
 	Play the selection, or from the cursor on	ניגון הבחירה, או מהסמן והלאה
 	Playlist	רשימת השמעה
+	Playlist tracks	רצועות רשימת השמעה
 	Playlist, {clips} clips on {tracks} tracks, {selected} selected	רשימת השמעה, {clips} קליפים על {tracks} רצועות, {selected} נבחרו
 	Plays a short note on the selected channel	מנגן תו קצר בערוץ הנבחר
 	Plays the riff backwards	מנגן את הריף לאחור
@@ -1862,7 +1868,7 @@
 	The integrated loudness the Loudness key brings the selection to	העוצמה המשולבת שאליה מביא כפתור העוצמה את הבחירה
 	The measurement could not run: {error}	לא ניתן היה להריץ את המדידה: {error}
 	The measurement failed	המדידה נכשלה
-	The mix in one file, or a folder with a file per mixer track or channel	המיקס בקובץ אחד, או תיקייה עם קובץ לכל ערוץ מיקסר או ערוץ
+	The mix in one file, or a folder with a file per mixer track, channel or playlist track	המיקס בקובץ אחד, או תיקייה עם קובץ לכל ערוץ מיקסר, ערוץ או רצועת רשימת השמעה
 	The note the scale starts on	התו שבו הסולם מתחיל
 	The octave the chords are built in	האוקטבה שבה נבנים האקורדים
 	The output is not open yet	הפלט טרם נפתח
@@ -1930,7 +1936,7 @@
 	Track colour	צבע רצועה
 	Track header: drop a sound, a pattern or an automation clip from the browser here to place it on this track at the playhead	כותרת רצועה: גרירת צליל, תבנית או קליפ אוטומציה מהדפדפן לכאן מציבה אותם ברצועה זו בסמן הניגון
 	Track height	גובה רצועה
-	Track menu: rename, colour, mute, solo, lock, freeze, height, insert, delete, move	תפריט רצועה: שינוי שם, צבע, השתקה, סולו, נעילה, הקפאה, גובה, הוספה, מחיקה, הזזה
+	Track menu: rename, colour, mute, solo, lock, freeze, height, mixer track, insert, delete, move	תפריט רצועה: שינוי שם, צבע, השתקה, סולו, נעילה, הקפאה, גובה, ערוץ מיקסר, הוספה, מחיקה, הזזה
 	Track settings	הגדרות רצועה
 	Track {n}	רצועה {n}
 	Track {track}	רצועה {track}
@@ -2041,7 +2047,7 @@
 	What the lane's stems edit, and the tools that shape it: an LFO, scaling	מה שעורכים גבעולי הנתיב, והכלים המעצבים אותו: LFO ושינוי רמות
 	What the last look for installed plugins found	התוצאות מהסריקה האחרונה לתוספים מותקנים
 	What's new	מה חדש
-	When LoopCraft starts without a project: show the welcome window (Help ▸ Welcome)	כאשר LoopCraft נפתח ללא פרויקט: הצגת חלון הפתיחה (עזרה ▸ ברוכים הבאים)
+	When LoopCraft starts without a project: show the welcome window (Help > Welcome)	כאשר LoopCraft נפתח ללא פרויקט: הצגת חלון הפתיחה (עזרה > ברוכים הבאים)
 	When LoopCraft starts: open the project you last opened or saved, instead of a new one	כאשר LoopCraft מופעל: פתיחת הפרויקט האחרון שנפתח או נשמר, במקום פרויקט חדש
 	Where in its cycle the LFO starts	הנקודה במחזור שבה מתחיל ה-LFO
 	Which steps of a bar are played harder	אילו צעדים בתיבה מודגשים יותר
@@ -2060,6 +2066,7 @@
 	Write	כתיבה
 	Write the chords, as one step to undo	כתיבת האקורדים בצעד ביטול אחד
 	Write the edits, under the gain envelope, as one new file the channel plays: one step to undo	כתיבת העריכות, תחת מעטפת ההגבר, כקובץ חדש שהערוץ ינגן: צעד ביטול אחד
+	Write the full mix alongside the mixer tracks	שמירת המיקס המלא לצד ערוצי המיקסר
 	Written into	נכתב אל
 	You already have a preset called "{name}".	כבר קיימת ערכה מוכנה בשם "{name}".
 	Your own	אישי
@@ -2095,6 +2102,7 @@
 	portamento	פורטמנטו
 	queued	בתור להפעלה
 	random	אקראי
+	release	שחרור
 	resonance	תהודה
 	saw	שן מסור
 	silent	שקט

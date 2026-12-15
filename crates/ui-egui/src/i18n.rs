@@ -406,7 +406,7 @@ pub fn button(ui: &mut egui::Ui, logical_label: &str) -> egui::Response {
 pub fn padded_button(ui: &mut egui::Ui, logical_label: &str) -> egui::Response {
     let shown = format!("  {}  ", display(logical_label));
     let resp = ui.add(egui::Button::new(shown));
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, true, logical_label));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, logical_label));
     resp
 }
 
@@ -414,7 +414,7 @@ pub fn padded_button(ui: &mut egui::Ui, logical_label: &str) -> egui::Response {
 pub fn enabled_button(ui: &mut egui::Ui, enabled: bool, logical_label: &str) -> egui::Response {
     let shown = display(logical_label);
     let resp = ui.add_enabled(enabled, egui::Button::new(shown.as_ref()));
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::WidgetType::Button, enabled, logical_label));
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, logical_label));
     resp
 }
 
@@ -625,7 +625,7 @@ pub fn singleline_edit(ui: &mut egui::Ui, text: &mut String, opts: SingleLineEdi
             .id(id)
             .desired_width(opts.desired_width)
             .margin(opts.margin)
-            .horizontal_align(opts.horizontal_align)
+            .align(egui::Align2([opts.horizontal_align, egui::Align::TOP]))
             .char_limit(opts.char_limit)
             .lock_focus(opts.lock_focus);
         if !opts.frame {

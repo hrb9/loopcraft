@@ -11,7 +11,7 @@ use crate::theme as t;
 use crate::widgets;
 use crate::{FileDialog, LoopcraftApp};
 
-const SIZE: egui::Vec2 = vec2(500.0, 406.0);
+const SIZE: egui::Vec2 = vec2(500.0, 436.0);
 const PAD: f32 = 12.0;
 const ROW: f32 = 30.0;
 const LABEL_W: f32 = 112.0;
@@ -37,7 +37,7 @@ pub fn open(app: &mut LoopcraftApp, id: &str) -> bool {
 }
 
 fn window_id() -> egui::Id {
-    egui::Id::new("export")
+    egui::Id::unique("export")
 }
 
 pub fn show(app: &mut LoopcraftApp, ctx: &egui::Context, workspace: Rect, frame: egui::Frame) {
@@ -75,6 +75,9 @@ fn export(app: &mut LoopcraftApp, options: &RenderOptions) -> bool {
         path = format!("{path}.{extension}");
     }
     let mut params = json!(options);
+    if options.format == Format::Midi {
+        params["split"] = json!(Split::Single);
+    }
     params["path"] = json!(path);
     // (A MIDI file is written at once: there is nothing to render.)
     params["background"] = json!(true);
@@ -221,19 +224,26 @@ fn body(app: &mut LoopcraftApp, ui: &mut Ui, o: &mut RenderOptions) -> bool {
     rows.pick(app, ui, "mode", crate::i18n::tl!("Range"), &mut o.mode, ranges, crate::i18n::tl!("The whole playlist, the selected pattern or the loop region"));
 
     let u = when(audio);
+    // A pattern has no playlist tracks to split.
+    let song = o.mode != Range::Pattern;
+    if !song && o.split == Split::Lanes {
+        o.split = Split::Single;
+    }
     let splits = [
         (Split::Single, "single", crate::i18n::tl!("One file")),
         (Split::Tracks, "tracks", crate::i18n::tl!("Mixer tracks")),
         (Split::Channels, "channels", crate::i18n::tl!("Channels")),
+        (Split::Lanes, "lanes", crate::i18n::tl!("Playlist tracks")),
     ];
+    let splits = splits.get(..if song { 4 } else { 3 }).unwrap_or_default();
     rows.pick(
         app,
         u,
         "split",
         crate::i18n::tl!("Files"),
         &mut o.split,
-        &splits,
-        crate::i18n::tl!("The mix in one file, or a folder with a file per mixer track or channel"),
+        splits,
+        crate::i18n::tl!("The mix in one file, or a folder with a file per mixer track, channel or playlist track"),
     );
     let rates = [
         (44100, "44100", crate::i18n::tl!("44.1 kHz")),
@@ -337,7 +347,15 @@ fn body(app: &mut LoopcraftApp, ui: &mut Ui, o: &mut RenderOptions) -> bool {
     );
     rows.toggle(
         app,
-        u,
+        when(audio && o.split == Split::Tracks),
+        "includeMaster",
+        crate::i18n::tl!("Include master"),
+        &mut o.include_master,
+        crate::i18n::tl!("Write the full mix alongside the mixer tracks"),
+    );
+    rows.toggle(
+        app,
+        when(audio && (o.split != Split::Tracks || o.include_master)),
         "masterFx",
         crate::i18n::tl!("Master effects"),
         &mut o.master_fx,
@@ -452,7 +470,7 @@ mod tests {
         ] {
             *answer.borrow_mut() = Some(dir.join(name).to_str().unwrap().to_string());
             let options = if format == Format::Mp3 { mp3 } else { options };
-            let single = RenderOptions { format, split: if format == Format::Midi { Split::Channels } else { Split::Single }, ..options };
+            let single = RenderOptions { format, split: if format == Format::Midi { Split::Lanes } else { Split::Single }, ..options };
             assert!(exported(&mut app, &single) && asked.borrow().last() == Some(&dialog) && dir.join(name).is_file(), "{name}");
         }
         std::fs::remove_dir_all(&dir).unwrap();
