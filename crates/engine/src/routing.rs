@@ -50,8 +50,22 @@ pub const COMMANDS: &[Command] = &[
         "insert? (its channels go to the master; sends to it, its automation clips and its controller links go)",
         remove_insert,
     ),
-    cmd("mixer.duplicate", "Copy mixer track state", "", "", "insert?, to (takes the name, colour, level, pan and effects; keeps its own routing)", duplicate),
-    no_history(cmd("mixer.saveState", "Save mixer track state…", "", "", "insert?, path (.loopmix: name, colour, level, pan and effects)", save_state)),
+    cmd(
+        "mixer.duplicate",
+        "Copy mixer track state",
+        "",
+        "",
+        "insert?, to (takes the name, colour, level, pan, polarity, width and effects; keeps its own routing)",
+        duplicate,
+    ),
+    no_history(cmd(
+        "mixer.saveState",
+        "Save mixer track state…",
+        "",
+        "",
+        "insert?, path (.loopmix: name, colour, level, pan, polarity, width and effects)",
+        save_state,
+    )),
     cmd("mixer.loadState", "Load mixer track state…", "", "", "insert?, path (.loopmix; the track keeps its own routing)", load_state),
     cmd("mixer.replaceEffect", "Replace effect", "", "", "insert?, slot, kind (plugin id; the slot keeps its mix and switches)", replace_effect),
     no_history(cmd("mixer.copyEffect", "Copy effect", "", "", "insert?, slot", copy_effect)),
@@ -474,6 +488,8 @@ fn adopt(dst: &mut Insert, src: Insert) {
     dst.color = src.color;
     dst.volume = within(src.volume, 0.0, 2.0, 1.0);
     dst.pan = within(src.pan, -1.0, 1.0, 0.0);
+    dst.invert = src.invert;
+    dst.width = within(src.width, 0.0, 2.0, 1.0);
     dst.effects = src
         .effects
         .into_iter()
@@ -772,10 +788,106 @@ mod tests {
     }
 
     #[test]
+    fn reversed_polarity_cancels_aligned_clips_after_reopening() {
+        use loopcraft_audio::{PlayMode, render_offline};
+        use loopcraft_audiofile::{WavFormat, encode_wav};
+        let dir = std::env::temp_dir().join(format!("loopcraft-mixer-polarity-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let sample = dir.join("tone.wav");
+        let tone = loopcraft_dsp::AudioBuffer { sample_rate: 8000, channels: vec![(0..8000).map(|i| 0.05 * (i as f32 * 0.07).sin()).collect()] };
+        std::fs::write(&sample, encode_wav(&tone, WavFormat::Float32)).unwrap();
+
+        let mut s = Session::default();
+        for (track, insert) in [(0, 1), (1, 2)] {
+            let added = s.execute("file.importSample", &json!({"path": sample})).unwrap();
+            let channel = &added["channel"];
+            s.execute("channel.set", &json!({"channel": channel, "insert": insert})).unwrap();
+            s.execute("playlist.addClip", &json!({"track": track, "audio": channel, "start": 0})).unwrap();
+        }
+        let render = |s: &Session| render_offline(s.project.clone(), s.bank(), 8000, PlayMode::Song, 0.0);
+        let summed = render(&s);
+        assert!(summed.channels.iter().all(|ch| ch.iter().any(|x| x.abs() > 0.02)));
+        s.execute("mixer.set", &json!({"insert": 2, "invert": true})).unwrap();
+        let assert_cancelled = |s: &Session| {
+            let master = render(s);
+            assert_eq!(master.frames(), summed.frames());
+            assert_eq!(master.channels.len(), 2);
+            assert!(master.channels.iter().flatten().all(|x| x.abs() < 1e-6));
+        };
+        assert_cancelled(&s);
+
+        let path = dir.join("mix.loopproj");
+        s.execute("file.save", &json!({"path": path})).unwrap();
+        let mut reopened = Session::default();
+        assert_eq!(reopened.execute("file.open", &json!({"path": path})).unwrap()["warnings"], json!([]));
+        assert_cancelled(&reopened);
+        reopened.execute("mixer.set", &json!({"insert": 2, "invert": false})).unwrap();
+        assert_eq!(render(&reopened).channels, summed.channels);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn stereo_width_narrows_to_mono_and_widens_only_the_side_after_reopening() {
+        use loopcraft_audio::{PlayMode, render_offline};
+        use loopcraft_audiofile::{WavFormat, encode_wav};
+        let dir = std::env::temp_dir().join(format!("loopcraft-mixer-width-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let pulse: Vec<f32> = (0..8000).map(|i| if i % 400 < 40 { 0.1 } else { 0.0 }).collect();
+        // A session playing a stereo file through insert 1.
+        let session = |name: &str, right: Vec<f32>| {
+            let sample = dir.join(name);
+            let wav = loopcraft_dsp::AudioBuffer { sample_rate: 8000, channels: vec![pulse.clone(), right] };
+            std::fs::write(&sample, encode_wav(&wav, WavFormat::Float32)).unwrap();
+            let mut s = Session::default();
+            let added = s.execute("file.importSample", &json!({"path": sample})).unwrap();
+            s.execute("channel.set", &json!({"channel": &added["channel"], "insert": 1})).unwrap();
+            s.execute("playlist.addClip", &json!({"track": 0, "audio": &added["channel"], "start": 0})).unwrap();
+            s
+        };
+        let render = |s: &Session| render_offline(s.project.clone(), s.bank(), 8000, PlayMode::Song, 0.0).channels;
+        let side = |out: &[Vec<f32>]| out[0].iter().zip(&out[1]).map(|(l, r)| (l - r).abs()).fold(0.0, f32::max);
+        let peak = |ch: &[f32]| ch.iter().fold(0.0f32, |m, x| m.max(x.abs()));
+
+        let mut s = session("left.wav", vec![0.0; 8000]);
+        let neutral = render(&s);
+        assert!(peak(&neutral[0]) > 0.05 && peak(&neutral[1]) < 1e-6, "the pulse is on the left only");
+        s.execute("mixer.set", &json!({"insert": 1, "width": 0.0})).unwrap();
+        let assert_mono = |s: &Session| {
+            let mono = render(s);
+            assert!(side(&mono) < 1e-6 && peak(&mono[1]) > 0.02, "both sides carry the pulse alike");
+        };
+        assert_mono(&s);
+        let path = dir.join("width.loopproj");
+        s.execute("file.save", &json!({"path": path})).unwrap();
+        let mut reopened = Session::default();
+        reopened.execute("file.open", &json!({"path": path})).unwrap();
+        assert_eq!(reopened.project.mixer[1].width, 0.0);
+        assert_mono(&reopened);
+        reopened.execute("mixer.set", &json!({"insert": 1, "width": 1.0})).unwrap();
+        assert_eq!(render(&reopened), neutral);
+        reopened.execute("mixer.set", &json!({"insert": 1, "width": 9.0})).unwrap();
+        assert_eq!(reopened.project.mixer[1].width, 2.0, "held to twice the width");
+        assert!(side(&render(&reopened)) > side(&neutral), "widening increases the difference between the channels");
+
+        let mut same = session("both.wav", pulse.clone());
+        let centred = render(&same);
+        same.execute("mixer.set", &json!({"insert": 1, "width": 2.0})).unwrap();
+        let widened = render(&same);
+        assert!(side(&widened) < 1e-6 && peak(&widened[0]) > 0.05);
+        assert_eq!(widened, centred);
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
     fn a_track_state_is_copied_saved_and_loaded_without_its_routing() {
         let mut s = Session::default();
         let run = |s: &mut Session, id: &str, p: Value| s.execute(id, &p).unwrap_or_else(|e| panic!("{id} {p}: {e}"));
-        run(&mut s, "mixer.set", json!({"insert": 1, "name": "Drums", "volume": 0.5, "pan": -0.25, "color": "#102030", "muted": true}));
+        run(
+            &mut s,
+            "mixer.set",
+            json!({"insert": 1, "name": "Drums", "volume": 0.5, "pan": -0.25, "color": "#102030", "muted": true, "invert": true, "width": 0.5}),
+        );
+        assert!(s.project.mixer[1].invert && s.project.mixer[1].width == 0.5);
         run(&mut s, "mixer.addEffect", json!({"insert": 1, "kind": "delay"}));
         run(&mut s, "mixer.effect", json!({"insert": 1, "slot": 0, "mix": 0.4, "param": "feedback", "value": 0.7}));
         send(&mut s, 1, 4, 1.0).unwrap();
@@ -784,7 +896,10 @@ mod tests {
 
         run(&mut s, "mixer.duplicate", json!({"insert": 1, "to": 2}));
         let (from, to) = (&s.project.mixer[1], &s.project.mixer[2]);
-        assert_eq!((&to.name, to.color, to.volume, to.pan, &to.effects), (&from.name, from.color, from.volume, from.pan, &from.effects));
+        assert_eq!(
+            (&to.name, to.color, to.volume, to.pan, to.invert, to.width, &to.effects),
+            (&from.name, from.color, from.volume, from.pan, true, 0.5, &from.effects)
+        );
         assert_eq!((to.muted, to.to_master, &to.sends), (false, false, &vec![Send { to: 3, level: 0.5, sidechain: false }]), "routing and mute are its own");
         for bad in [json!({"insert": 1, "to": 1}), json!({"insert": 1, "to": 999}), json!({"insert": 999, "to": 1}), json!({"insert": 1})] {
             assert!(s.execute("mixer.duplicate", &bad).is_err(), "{bad}");
@@ -799,7 +914,7 @@ mod tests {
         s.insert = 6;
         assert_eq!(run(&mut s, "mixer.loadState", json!({"path": path})), json!({"effects": 1, "warnings": []}));
         let (from, to) = (&s.project.mixer[1], &s.project.mixer[6]);
-        assert_eq!((&to.name, to.volume, &to.effects, to.muted, &to.sends), (&from.name, from.volume, &from.effects, false, &Vec::new()));
+        assert_eq!((&to.name, to.volume, to.invert, &to.effects, to.muted, &to.sends), (&from.name, from.volume, true, &from.effects, false, &Vec::new()));
         run(&mut s, "edit.undo", json!({}));
         assert_eq!(s.project.mixer[6], Insert::default());
 

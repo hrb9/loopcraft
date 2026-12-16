@@ -35,6 +35,10 @@ With the draw tool:
 - Click the clip to add a point; drag a point to move it. Right-click a point for its menu.
 - Drag the handle in the middle of a stretch to bend it.
 
+With the draw or select tool, <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+drag inside a trimmed clip slides the curve under it
+without moving the clip: left to play a later part of the curve. It stops where the curve starts and
+ends. Other clips of the same curve keep playing the part they did.
+
 ![An automation clip for the Lead track's volume in the playlist, with the menu of one of its points open on the Mode submenu](images/automation-clip.png)
 
 The point menu:
@@ -60,6 +64,9 @@ for the curve at full size.
 - **Select**: drag a box around points; drag the selection to move it as one.
   <kbd>Ctrl</kbd>+<kbd>A</kbd> selects every point, <kbd>Delete</kbd> removes the selected ones.
 - **Snap**: points land on the grid of the toolbar's snap setting.
+- **Slide**: dragging a point takes every point after it along, keeping their spacing and levels.
+  The switch also applies when you drag a single point with Select or in the Playlist.
+  Full-length Playlist clips follow the end of the curve. Trimmed clips keep their length.
 - The scale at the left reads in the target's units.
 
 Along the bottom: **Simplify** (drops points a straight line already covers, within the tolerance in

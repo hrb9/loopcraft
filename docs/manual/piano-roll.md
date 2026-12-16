@@ -14,6 +14,7 @@ channel's note miniature. It edits the selected channel in the selected pattern.
 |---|---|
 | Six tool buttons | Draw, paint, delete, mute, select, slice |
 | **Slide**, **Porta** | The notes the draw and paint tools lay down are slide notes, or portamento notes (see [Portamento notes](#portamento-notes)). One at a time; with both off they lay down plain notes |
+| Snap box | The grid notes are drawn and moved on in the piano roll: **Main** (the default) follows the toolbar's snap and shows it, or pick a grid of its own (Line, Step, Beat, Bar or none) that leaves the toolbar and the playlist as they are |
 | Channel box | The channel being edited. Pick another without leaving the piano roll |
 | Root and scale boxes | The scale tinted on the keys and rows. Click for the next, right-click for the one before |
 | **Snap** | Notes drawn and moved land on the tinted scale |
@@ -31,7 +32,7 @@ channel's note miniature. It edits the selected channel in the selected pattern.
 | Delete | Click or drag over notes to remove them |
 | Mute | Click a note to silence it or bring it back |
 | Select | Drag a box around notes; click one to pick it |
-| Slice | Click a note to cut it in two |
+| Slice | Click a note to cut it in two. Drag up or down across a chord to cut the notes in the visible pitch rows you cross. The cuts land at the same tick and undo together |
 
 With Draw, Paint or Select, the pointer over a note's right edge turns into a left-right arrow: drag
 it to change the note's length. The new length shows see-through, ending on the grid line nearest
@@ -63,6 +64,18 @@ Drag along the ruler to select a stretch of time. The note tools and Select all 
 notes inside it. **View ▸ Clear the time selection** removes it. A click on the ruler places the
 step-edit cursor (see [Recording](recording.md)); the flag on the ruler marks the pattern's end.
 
+With a stretch selected on the ruler, open **Tools** and choose a time edit.
+
+- **Insert space** opens a gap as long as the selection. Notes starting at or after its left edge
+  move later. A note held across that edge keeps its length.
+- **Slice and insert space** also cuts each note held across the left edge and moves its tail
+  past the gap. The gap stays selected.
+- **Delete space** removes the selected time. Notes inside it disappear, notes crossing an edge
+  lose the part inside, and later notes move earlier to close the gap.
+
+Each edit affects only the displayed channel and takes one undo step. For automation, use
+`pianoRoll.insertSpace` (with `slice: true` to cut held notes) or `pianoRoll.deleteSpace`.
+
 ## Stamps and scales
 
 Choose a chord from **Stamp**, and the draw tool lays the whole chord down from the key you click.
@@ -79,13 +92,14 @@ pentatonic, blues.
 
 ## The Tools menu
 
-The tools act on the selected notes; with none selected, on the time selection; with neither, on
-every note.
+Note editing tools act on the selected notes. With no notes selected, they use the time selection.
+With neither selection active, they edit every note.
 
 ![The Tools menu of the piano roll](images/piano-roll-tools.png)
 
 | Item | What it does |
 |---|---|
+| Export score as MIDI… | Saves the whole displayed channel in the current pattern, including its leading rest and notes outside the selection or time range |
 | Quantize (<kbd>Ctrl</kbd>+<kbd>Q</kbd>) | Moves note starts onto the grid |
 | Legato (<kbd>Ctrl</kbd>+<kbd>L</kbd>) | Stretches each note to the next |
 | Chop (<kbd>Ctrl</kbd>+<kbd>U</kbd>) | Cuts long notes into repeated short ones |
@@ -201,6 +215,7 @@ long"), so a screen reader speaks it. The rest is under
 - Times in the dialogs are in ticks: 96 to a quarter note, 24 to a sixteenth.
 - The keyboard's cursor writes plain notes: stamps, the scale snap, velocity and the event lane
   are the pointer's.
-- Arpeggiate works on chords; on single notes it changes nothing.
+- Arpeggiate works on chords; on a single note it changes nothing unless **Octaves** is 2 or more,
+  which gives it copies an octave up to run through.
 - Per-note filter settings, releases and portamento are not written to exported MIDI files.
 - Portamento notes glide on the built-in instruments; an installed plugin plays them as plain notes.

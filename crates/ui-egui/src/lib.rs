@@ -232,6 +232,10 @@ fn heard(mut audio: loopcraft_dsp::AudioBuffer) -> loopcraft_dsp::AudioBuffer {
 /// The system's audio devices, supplied by hosts that can choose among them. `apply` opens the
 /// output as the preferences ask (falling back where the device will not) and answers with what
 /// was actually opened, for display; an error leaves the app running silent.
+///
+/// A host may keep the output playing by itself: open it again when it would not open or its
+/// device fails, and deliver each outcome through [`Self::poll`] as it comes (the desktop host
+/// does, as a minimised window may draw no frame to do it in).
 pub trait AudioSettingsHost {
     fn outputs(&self) -> Vec<String>;
     fn inputs(&self) -> Vec<String>;
@@ -242,7 +246,8 @@ pub trait AudioSettingsHost {
     fn start_apply(&mut self, prefs: &loopcraft_engine::prefs::Prefs) -> Option<Result<String, String>> {
         Some(self.apply(prefs))
     }
-    /// Finishes a background [`Self::start_apply`] once the device has opened or failed.
+    /// Finishes a background [`Self::start_apply`] once the device has opened or failed, and
+    /// afterwards says, one outcome per call, when the output stopped or came back.
     fn poll(&mut self) -> Option<Result<String, String>> {
         None
     }
@@ -285,7 +290,8 @@ pub trait SystemSettingsHost {
 /// Installed plugins' own editors, supplied by hosts that load plugins
 /// ([`loopcraft_engine::hosting`]). A copy is named by its handle ([`loopcraft_audio::hosted::Plugin::handle`]).
 pub trait PluginHost {
-    /// Does what the plugins left for the interface's thread. Called every frame.
+    /// Does what the plugins left for the interface's thread. Called every frame, and when woken
+    /// while the window is hidden and nothing is drawn.
     fn idle(&mut self);
     /// Shows the editor of the copy `handle`, its window titled `title`.
     fn open_editor(&mut self, handle: u64, title: &str) -> Result<(), String>;
@@ -1172,7 +1178,7 @@ impl LoopcraftApp {
 
     /// The snap grid in ticks: `auto` is the calling editor's own grid.
     pub(crate) fn snap_grid(&self, auto: u32, bar: u32) -> u32 {
-        snap_cell(self.session.view.snap, auto, self.session.project.beat_ticks(), bar)
+        self.session.view.snap.cell(auto, self.session.project.beat_ticks(), bar)
     }
 
     /// Undo-merge key for the drag in progress.
@@ -1628,8 +1634,8 @@ impl LoopcraftApp {
         let (typing, focused) = (ctx.text_edit_focused(), ctx.egui_wants_keyboard_input());
         let revision = prefs::revision();
         if self.bound.0 != Some(revision) {
-            // The piano roll grid's commands run from its own keys only (`piano`), while it has the keyboard.
-            let everywhere = COMMANDS.iter().filter(|c| !loopcraft_engine::gridkeys::on_grid(c.id));
+            // Each grid dispatches its own shortcuts while it has the keyboard.
+            let everywhere = COMMANDS.iter().filter(|c| c.scope.is_empty() && !loopcraft_engine::gridkeys::on_grid(c.id));
             let commands = everywhere.filter_map(|c| Some((control::parse_shortcut(&prefs::shortcut_of(c.id))?, Bound::Command(c.id))));
             let scripts = prefs::script_shortcuts().into_iter().filter_map(|(name, keys)| Some((control::parse_shortcut(&keys)?, Bound::Script(name))));
             let mut bound: Vec<_> = commands.chain(scripts).collect();
@@ -1824,9 +1830,6 @@ impl LoopcraftApp {
             self.typing_keyboard(ctx);
         }
         self.midi_input();
-        if let Some(host) = self.plugin_host.as_mut() {
-            host.idle();
-        }
     }
 
     /// The computer keyboard as a two-octave piano for the selected channel: Z S X D C… from C5,
@@ -1980,6 +1983,26 @@ impl LoopcraftApp {
         chosen
     }
 
+    /// The user's own templates, under the starters in File ▸ New from template
+    /// (`menu.file.template.<n>`, in the order `file.templates` lists them). Returns the name of the
+    /// one chosen.
+    fn template_menu(&mut self, ui: &mut egui::Ui) -> Option<String> {
+        let yours = loopcraft_engine::bounce::templates();
+        if !yours.is_empty() {
+            ui.separator();
+        }
+        // However many there are, they scroll inside the window.
+        widgets::menu_scroll(ui, "menu.file.templates", |ui| {
+            let mut chosen = None;
+            for (n, name) in yours.into_iter().enumerate() {
+                if widgets::menu_entry(self, ui, "menu.file.template", &n.to_string(), &name, widgets::MenuRow::new(name.as_str()), true) {
+                    chosen = Some(name);
+                }
+            }
+            chosen
+        })
+    }
+
     /// The main menu: each bar entry is `menu.<name>`, a command in it `menu.<command id>`, a
     /// submenu `menu.<name>.sub.<submenu>`, an instrument of the Add menu `menu.add.<kind>` and a
     /// link of the Help menu `menu.<link id>`.
@@ -1988,15 +2011,16 @@ impl LoopcraftApp {
         let mut add_kind: Option<PluginKind> = None;
         let mut add_installed: Option<Value> = None;
         let mut recent = None;
+        let mut template = None;
         let rtl = i18n::is_rtl();
         egui::MenuBar::new().ui(ui, |ui| {
             let layout = if rtl { egui::Layout::right_to_left(egui::Align::Center) } else { *ui.layout() };
             ui.with_layout(layout, |ui| {
                 for (top, id) in MENUS {
-                    // The Add menu scrolls: a click on its scroll bar must not close it (its entries
-                    // close it themselves when chosen).
+                    // The Add menu and File's list of templates scroll: a click on a scroll bar must
+                    // not close them (their entries close them themselves when chosen).
                     let mut config = egui::containers::menu::MenuConfig::find(ui);
-                    if top == "Add" {
+                    if matches!(top, "Add" | "File") {
                         config = config.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside);
                     }
                     let top_label = i18n::t(top);
@@ -2034,6 +2058,9 @@ impl LoopcraftApp {
                                         }
                                         if (top, sub) == ("Tools", "Scripts") {
                                             scripts::menu(self, ui);
+                                        }
+                                        if (top, sub) == ("File", "New from template") {
+                                            template = self.template_menu(ui).or(template.take());
                                         }
                                     });
                                     widgets::submenu(self, ui, &format!("{id}.sub.{}", widgets::menu_id(sub)), sub_label, &entry);
@@ -2093,6 +2120,10 @@ impl LoopcraftApp {
             // One that is gone is taken off the list, and the hint bar says so.
             Some((params, false)) => drop(self.exec("file.recent", params)),
             None => {}
+        }
+        // (It replaces the open project too, so unsaved work is asked about first.)
+        if let Some(name) = template {
+            self.invoke_with("file.newFromTemplate", json!({"template": name, "own": true}));
         }
     }
 
@@ -2577,6 +2608,9 @@ impl LoopcraftApp {
         };
         if well.width() > 60.0 {
             self.hint_bar(&p, well);
+            if !self.status.is_empty() {
+                ui.interact(well, egui::Id::unique("hint.status"), Sense::hover()).on_hover_text(&self.status);
+            }
         }
     }
 
@@ -2727,6 +2761,13 @@ impl LoopcraftApp {
         for &tab in std::iter::once(&active).chain(tabs.iter().filter(|tab| **tab != active)) {
             let front = tab == active;
             let parts = if front { self.crumbs(tab) } else { vec![tab.title().to_string()] };
+            // Leave the other editor's tab visible when the active editor has a long title.
+            let mut tab_room = room;
+            if front && tabs.len() > 1 {
+                let name = p.layout_no_wrap(tab.title().to_string(), t::display(t::TITLE), t::TEXT()).size().x;
+                tab_room.max.x -= self.dock.title_min - name - 18.0;
+            }
+            let p = p.with_clip_rect(tab_room);
             let start = x;
             for part in &parts {
                 let galley = p.layout_no_wrap(i18n::display(part).into_owned(), t::display(t::TITLE), if front { t::TEXT() } else { t::TEXT_DIM() });
@@ -2754,9 +2795,11 @@ impl LoopcraftApp {
                 }
             }
             let r = if rtl {
-                Rect::from_x_y_ranges((x + 2.0).max(room.left()).min(start + 4.0 - widgets::MIN_HIT)..=start + 4.0, header.y_range())
+                x = x.max(tab_room.left()).min(start);
+                Rect::from_x_y_ranges((x + 2.0).max(tab_room.left()).min(start + 4.0 - widgets::MIN_HIT)..=start + 4.0, header.y_range())
             } else {
-                Rect::from_x_y_ranges(start - 4.0..=(x - 2.0).min(room.right()).max(start + widgets::MIN_HIT - 4.0), header.y_range())
+                x = x.min(tab_room.right()).max(start);
+                Rect::from_x_y_ranges(start - 4.0..=(x - 2.0).max(start + widgets::MIN_HIT - 4.0), header.y_range())
             };
             let hint = if tabs.len() > 1 {
                 i18n::tl!("Show this window in front of the others docked with it")
@@ -3229,6 +3272,11 @@ impl eframe::App for LoopcraftApp {
             return;
         }
         self.begin_frame(ctx);
+        // Here rather than in `ui`, which does not run while the window is hidden: a plugin's
+        // editor that covers it whole still needs its timers and events.
+        if let Some(host) = self.plugin_host.as_mut() {
+            host.idle();
+        }
         self.drain_control(ctx);
         self.collect_screenshots(ctx);
         if !self.synthetic.is_empty() {
@@ -3261,15 +3309,18 @@ impl eframe::App for LoopcraftApp {
     }
 }
 
-/// The snap grid in ticks where a beat is `beat` ticks and a bar `bar`: `auto` is the calling
-/// editor's own grid. (The playlist asks for each stretch of the song with its own signature.)
-pub(crate) fn snap_cell(snap: Snap, auto: u32, beat: u32, bar: u32) -> u32 {
-    match snap {
-        Snap::Auto => auto,
-        Snap::Step => STEP,
-        Snap::Beat => beat,
-        Snap::Bar => bar.max(1),
-        Snap::None => 1,
+/// The settings an editor's own snap picker offers after Main.
+const SNAPS: [Snap; 5] = [Snap::Auto, Snap::Step, Snap::Beat, Snap::Bar, Snap::None];
+
+/// An editor's own snap picker: `local` is its setting, `None` while it follows the toolbar's
+/// (Main). The picker and its command share an id.
+pub(crate) fn snap_picker(app: &mut LoopcraftApp, ui: &egui::Ui, id: &str, rect: Rect, local: Option<Snap>) {
+    let shown = local.map_or_else(|| format!("Main: {}", app.session.view.snap.label()), |snap| snap.label().to_string());
+    let options: Vec<&str> = std::iter::once("Main").chain(SNAPS.iter().map(|snap| snap.label())).collect();
+    let current = local.and_then(|snap| SNAPS.iter().position(|s| *s == snap)).map_or(0, |at| at + 1);
+    let hint = "Snap in this window: a grid of its own, or Main to follow the toolbar's";
+    if let Some(n) = widgets::dropdown(app, ui, id, rect, &shown, &options, Some(current), hint) {
+        app.exec(id, json!({"snap": n.checked_sub(1).and_then(|at| SNAPS.get(at))}));
     }
 }
 
@@ -3385,6 +3436,38 @@ mod tests {
         let mut notes: Vec<_> = project.patterns[0].notes.get(&project.channels[0].id).into_iter().flatten().map(|n| (n.start, n.key, n.len)).collect();
         notes.sort_unstable();
         notes
+    }
+
+    /// A plugin host that counts how often it is given the interface's thread.
+    struct Idles(std::rc::Rc<std::cell::Cell<usize>>);
+
+    impl PluginHost for Idles {
+        fn idle(&mut self) {
+            self.0.set(self.0.get() + 1);
+        }
+
+        fn open_editor(&mut self, _handle: u64, _title: &str) -> Result<(), String> {
+            Ok(())
+        }
+
+        fn editor_open(&self, _handle: u64) -> bool {
+            false
+        }
+
+        fn stopped(&self, _handle: u64) -> Option<String> {
+            None
+        }
+    }
+
+    #[test]
+    fn plugins_keep_running_while_the_window_is_hidden() {
+        let idles = std::rc::Rc::new(std::cell::Cell::new(0));
+        let mut app = LoopcraftApp::new(Session::default()).with_plugin_host(Box::new(Idles(idles.clone())));
+        // What eframe runs for a window that is covered or minimised: `logic`, and no `ui`.
+        let _ = egui::Context::default().run_logic(&egui::RawInput::default(), |ctx| {
+            eframe::App::logic(&mut app, ctx, &mut eframe::Frame::_new_kittest());
+        });
+        assert!(idles.get() > 0);
     }
 
     #[test]
