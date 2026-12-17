@@ -134,11 +134,13 @@
 	All	הכול
 	All Crafting Apps	כל יישומי Craft
 	All channels as WAV files…	כל הערוצים כקובצי WAV…
+	All channels in one track (a format 0 file), for players that read only one	כל הערוצים ברצועה אחת (קובץ בפורמט 0), עבור נגנים שקוראים רצועה אחת בלבד
 	All {count} parts	כל {count} החלקים
 	All: the project, the plugins and your folders	הכול: הפרויקט, התוספים והתיקיות
 	Allocation events	אירועי הקצאת זיכרון
 	Allocation events: memory asked for while making sound; it stands still once the engine is warm	אירועי הקצאה: בקשות זיכרון בזמן יצירת צליל; מתאפס לאחר חימום המנוע
 	Also look in	חיפוש גם בתוך
+	Alternate	לסירוגין
 	Always open piano roll	פתיחת פסנתרן תמיד
 	Ambient in 6/8: wavetable pads, arpeggiated mallets, a hall	אמביינט ב-6/8: משטחי Wavetable, מקושים בארפג'יו והידהוד אולם
 	Amount	כמות
@@ -159,6 +161,7 @@
 	Arpeggio	ארפג'יו
 	Arrangements: show and play another version of the song, or make one	עיבודים: הצגה וניגון של גרסה אחרת לשיר, או יצירת גרסה חדשה
 	ArtCraft	ArtCraft
+	As heard	כפי שנשמע
 	As set	כפי שהוגדר
 	Attack	התקפה
 	Attack (ms)	התקפה (מילישנ׳)
@@ -526,7 +529,6 @@
 	Enable groups	הפעלת קבוצות
 	End	סוף
 	End the song here	סיום השיר כאן
-	Ends too	גם קצוות סיום
 	Engine load: the share of its time the audio thread takes and its last 15 seconds, the memory the app holds, the dropouts heard. Click for the voices and the frame rate	עומס מנוע: חלק הזמן של תהליך השמע ו-15 השניות האחרונות, הזיכרון שבשימוש והנשירות שנשמעו. לחיצה להצגת הקולות וקצב המסגרות
 	Ensemble	אנסמבל
 	Env (oct)	מעטפת (אוקט׳)
@@ -579,6 +581,8 @@
 	Filter	מסנן
 	Filter cutoff	תדר חיתוך מסנן
 	Find first empty	איתור ריק ראשון
+	Find next empty	איתור ריק הבא
+	Find next empty (no naming)	איתור ריק הבא (ללא מתן שם)
 	Find the tempo of the selection, or of the whole sample, from its hits	איתור הטמפו של הבחירה, או של הדגימה כולה, לפי הפעימות שלה
 	Fine	עדין
 	Fine (Hz)	עדין (Hz)
@@ -708,12 +712,14 @@
 	In pitch	בגובה הצליל
 	In time	בזמן
 	Include master	הכללת הערוץ הראשי
+	Include master: write the full mix alongside the mixer tracks	הכללת הערוץ הראשי: שמירת המיקס המלא לצד ערוצי המיקסר
 	Input	קלט
 	Input device	התקן קלט
 	Input monitoring: {error}	ניטור קלט: {error}
 	Input: none found	קלט: לא נמצא התקן
 	Input: {ch} ch	קלט: {ch} ערו׳
 	Input: {ch} ch, {rate} Hz, about {ms} ms latency	קלט: {ch} ערו׳, {rate} Hz, שיהוי של כ-{ms} מילישנ׳
+	Insert effects	אפקטי ערוצים
 	Insert one	הוספה
 	Insert silence	הוספת שקט
 	Insert space	הוספת מרווח
@@ -745,6 +751,7 @@
 	Jump to next marker	קפיצה לסימנייה הבאה
 	Jump to previous marker	קפיצה לסימנייה הקודמת
 	Keep	שמירה
+	Keep end	שמירת סיום
 	Keep every command you run from now on as a script	שמירת כל פקודה שתופעל מעתה כסקריפט
 	Keep length	שמירת אורך
 	Keep short notes	שמירת תווים קצרים
@@ -798,6 +805,7 @@
 	Lengthen clips at the end	הארכת קליפים בסוף
 	Lengthen clips at the start	הארכת קליפים בהתחלה
 	Lengthen notes	הארכת תווים
+	Lengths	אורכים
 	Level	רמה
 	Level (dB)	רמה (dB)
 	Level LFO	LFO לעוצמות
@@ -928,6 +936,8 @@
 	Maximize / restore	הגדלה / שחזור
 	Maximizer	מקסום עוצמה (Maximizer)
 	Measure audio	מדידת שמע
+	Merge automation clips	מיזוג קליפי אוטומציה
+	Merge selected clips	מיזוג קליפים נבחרים
 	Merge with next	מיזוג עם הבא
 	Merged	ממוזג
 	Metronome	מטרונום
@@ -1076,6 +1086,7 @@
 	Octaves	אוקטבות
 	Odd / even	אי-זוגי / זוגי
 	Off	כבוי
+	Off bypasses effects on every mixer track except the master for this export	במצב כבוי עוקף אפקטים בכל ערוץ מיקסר למעט הערוץ הראשי בייצוא זה
 	Off exports without the effects on the master track	במצב כבוי הייצוא אינו כולל את האפקטים שבערוץ הראשי
 	Offer this plugin in the pickers, the browser and the menus	הצגת תוסף זה בבוררים, בדפדפן ובתפריטים
 	Offer this plugin in the plugin picker	הצגת תוסף זה בבורר התוספים
@@ -1092,6 +1103,7 @@
 	One of your folders: click to open or close it, right-click to rescan it, process its audio files or remove it	אחת התיקיות: לחיצה לפתיחה או סגירה, לחיצה ימנית לסריקה מחדש, לעיבוד קובצי השמע או להסרה
 	One pattern for the whole file, one every so many bars (stretches that repeat share a pattern), or one from each marker to the next	תבנית אחת לכל הקובץ, אחת לכל מספר תיבות (מקטעים חוזרים חולקים תבנית), או תבנית מכל סימנייה לבאה
 	One shot	חד-פעמי
+	One track	רצועה אחת
 	One-click audio recording	הקלטת שמע בלחיצה אחת
 	Open	פתיחה
 	Open Hat	היי-האט פתוח
@@ -1498,6 +1510,7 @@
 	Release	שחרור
 	Release (ms)	שחרור (מילישנ׳)
 	Releases	מהדורות
+	Remember start position	זכירת מיקום ההתחלה
 	Remote control	שליטה מרחוק
 	Remote control is off: the links below are not heard	השליטה מרחוק כבויה: הקישורים למטה אינם פעילים
 	Remove	הסרה
@@ -1528,8 +1541,10 @@
 	Repeats (0 = held)	חזרות (0 = מוחזק)
 	Replace	החלפה
 	Replace effect	החלפת אפקט
+	Replace pattern and keep trim	החלפת תבנית ושמירת גיזום
 	Replace preset?	להחליף את הערכה המוכנה?
 	Replace with	החלפה ב
+	Replace with full pattern	החלפה בתבנית המלאה
 	Replaces the notes of {channel} in {pattern}	מחליף את התווים של {channel} בתוך {pattern}
 	Resample	שינוי קצב דגימה
 	Rescan	סריקה מחדש
@@ -1736,6 +1751,8 @@
 	Smooth (ms)	החלקה (מילישנ׳)
 	Smoothing	החלקה
 	Snap	הצמדה
+	Snap end	הצמדת סיום
+	Snap length	הצמדת אורך
 	Snap to scale	הצמדה לסולם
 	Snap: what edits align to. Click for the next setting	הצמדה: היישור שאליו נצמדות פעולות העריכה. לחיצה עוברת להגדרה הבאה
 	Snare	סנר
@@ -1813,6 +1830,7 @@
 	Stop track	עצירת רצועה
 	Stop waiting for a controller	הפסקת ההמתנה לבקר
 	Stop {name} at the next line	עצירת {name} בגבול הבא
+	Stop: right-click to remember the start position	עצירה: לחיצה ימנית לזכירת מיקום ההתחלה
 	Stopped after {why}	נעצר לאחר {why}
 	Straight	ישר
 	Strength	עוצמה
@@ -2024,6 +2042,7 @@
 	Up	מעלה
 	Up-down	מעלה-מטה
 	Update and restart	עדכון והפעלה מחדש
+	Updown	מעלה-מטה
 	Use Releases or your package manager to update this installation.	יש להשתמש במהדורות (Releases) או במנהל החבילות לעדכון התקנה זו.
 	Use as stretch tempo	קביעה כטמפו מתיחה
 	Use next take	שימוש בטייק הבא
@@ -2096,9 +2115,9 @@
 	Wow	וואו (Wow)
 	Wrap to the start	עטיפה להתחלה
 	Write	כתיבה
+	Write arpeggios, echoes, layers and swing as they play, not the notes as written	שמירת ארפג'יו, הד, שכבות וסווינג כפי שהם מתנגנים, ולא רק את התווים הכתובים
 	Write the chords, as one step to undo	כתיבת האקורדים בצעד ביטול אחד
 	Write the edits, under the gain envelope, as one new file the channel plays: one step to undo	כתיבת העריכות, תחת מעטפת ההגבר, כקובץ חדש שהערוץ ינגן: צעד ביטול אחד
-	Write the full mix alongside the mixer tracks	שמירת המיקס המלא לצד ערוצי המיקסר
 	Written into	נכתב אל
 	You already have a preset called "{name}".	כבר קיימת ערכה מוכנה בשם "{name}".
 	Your own	אישי
@@ -2114,9 +2133,6 @@
 	bar {bar} step {step}, {long}	תיבה {bar} צעד {step}, {long}
 	bar {bar} · beat {beat} · +{tick}	תיבה {bar} · פעימה {beat} · +{tick}
 	bar {n}	תיבה {n}
-	cutoff	תדר חיתוך
-	down	מטה
-	fine	כוונון עדין
 	frames	מסגרות
 	left out {items}	הושמטו {items}
 	mono	מונו
@@ -2124,33 +2140,22 @@
 	no longer there	אינו קיים עוד
 	no parameters	ללא פרמטרים
 	no pattern	ללא תבנית
-	none	ללא
 	ok	תקין
 	on offer	זמין
 	on the piano roll grid {combination} no longer runs {name}	ברשת הפסנתרן {combination} אינו מפעיל עוד את {name}
-	pan	צידוד
 	playing	בניגון
 	playing, stopping at the next line	בניגון, עצירה בגבול הבא
 	portamento	פורטמנטו
 	queued	בתור להפעלה
-	random	אקראי
-	release	שחרור
-	resonance	תהודה
-	saw	שן מסור
 	silent	שקט
-	sine	סינוס
 	stereo	סטריאו
 	stopped	נעצר
 	the script {name}	הסקריפט {name}
 	this build of LoopCraft does not show plugin editors	גרסה זו של LoopCraft אינה מציגה עורכי תוספים
 	this version of LoopCraft has no audio input	לגרסה זו של LoopCraft אין קלט שמע
 	track {track}, {place}	רצועה {track}, {place}
-	triangle	משולש
 	untitled	ללא שם
-	up	מעלה
 	up to 	עד 
-	updown	מעלה-מטה
-	velocity	עוצמה
 	written from scratch in Rust by the ArtCraft team and community.	שנכתבה מאפס בשפת Rust על ידי צוות ArtCraft והקהילה.
 	{action} {panel}	{action}: {panel}
 	{beats} beats	{beats} פעימות

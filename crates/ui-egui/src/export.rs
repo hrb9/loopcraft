@@ -362,9 +362,16 @@ fn body(app: &mut LoopcraftApp, ui: &mut Ui, o: &mut RenderOptions) -> bool {
         "includeMaster",
         crate::i18n::tl!("Include master"),
         &mut o.include_master,
-        crate::i18n::tl!("Write the full mix alongside the mixer tracks"),
+        crate::i18n::tl!("Include master: write the full mix alongside the mixer tracks"),
     );
-    rows.toggle(app, u, "insertFx", "Insert effects", &mut o.insert_fx, "Off bypasses effects on every mixer track except the master for this export");
+    rows.toggle(
+        app,
+        u,
+        "insertFx",
+        crate::i18n::tl!("Insert effects"),
+        &mut o.insert_fx,
+        crate::i18n::tl!("Off bypasses effects on every mixer track except the master for this export"),
+    );
     rows.toggle(
         app,
         when(audio && (o.split != Split::Tracks || o.include_master)),
@@ -375,8 +382,22 @@ fn body(app: &mut LoopcraftApp, ui: &mut Ui, o: &mut RenderOptions) -> bool {
     );
     // A MIDI file's own choices, out of reach for sound.
     let m = when(!audio);
-    rows.toggle(app, m, "expand", "As heard", &mut o.expand, "Write arpeggios, echoes, layers and swing as they play, not the notes as written");
-    rows.toggle(app, m, "oneTrack", "One track", &mut o.one_track, "All channels in one track (a format 0 file), for players that read only one");
+    rows.toggle(
+        app,
+        m,
+        "expand",
+        crate::i18n::tl!("As heard"),
+        &mut o.expand,
+        crate::i18n::tl!("Write arpeggios, echoes, layers and swing as they play, not the notes as written"),
+    );
+    rows.toggle(
+        app,
+        m,
+        "oneTrack",
+        crate::i18n::tl!("One track"),
+        &mut o.one_track,
+        crate::i18n::tl!("All channels in one track (a format 0 file), for players that read only one"),
+    );
 
     let estimate = estimate(app, o);
     let line = Rect::from_min_max(pos2(inner.left() + 2.0, panel.bottom() + 4.0), pos2(inner.right(), panel.bottom() + 28.0));
@@ -508,6 +529,24 @@ mod tests {
         rig.click("export.masterFx");
         rig.click("export.insertFx");
         assert_eq!(effects(&rig), Some((true, false)));
+    }
+
+    #[test]
+    fn a_screen_reader_finds_include_master_by_its_label_and_hears_it_turn() {
+        use egui::accesskit::{Role, Toggled};
+        use egui_kittest::kittest::{NodeT, Queryable};
+
+        let mut rig = crate::rig::Rig::with(loopcraft_engine::Session::default(), 1.0 / 60.0);
+        rig.h.state_mut().invoke("file.export");
+        rig.frames(2);
+        rig.click("export.split.tracks");
+        let told = |rig: &crate::rig::Rig| rig.h.get_by_role_and_label(Role::Switch, "Include master").accesskit_node().toggled();
+        let before = rig.app().session.view.export.map(|o| o.include_master).unwrap();
+        assert_eq!(told(&rig), Some(Toggled::from(before)));
+        rig.h.get_by_role_and_label(Role::Switch, "Include master").click_accesskit();
+        rig.frames(4);
+        assert_eq!(rig.app().session.view.export.map(|o| o.include_master), Some(!before));
+        assert_eq!(told(&rig), Some(Toggled::from(!before)));
     }
 
     #[test]

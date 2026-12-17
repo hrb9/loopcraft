@@ -367,7 +367,7 @@ fn all_ui_strings_and_static_tables_covered_with_zero_dead_keys() {
             }
             if let crate::pianotools::Input::Choice(choices) = input {
                 for choice in choices {
-                    expected_regular.insert((*choice).to_string());
+                    expected_regular.insert(title_slug(choice));
                 }
             }
         }

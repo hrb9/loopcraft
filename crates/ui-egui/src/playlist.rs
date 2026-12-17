@@ -1847,7 +1847,8 @@ pub fn show(app: &mut LoopcraftApp, ui: &mut Ui) {
     // A tool that asks for numbers first: its dialog, and what it opens on.
     let mut dialog: Option<(&str, Value)> = None;
     let mut alike = None;
-    egui::Popup::context_menu(&resp).open_memory(open).show(|ui| {
+    // A click on a pattern chooser's scroll bar must not close it: its entries close it when chosen.
+    egui::Popup::context_menu(&resp).open_memory(open).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
         if let Some((automation, index)) = point_menu {
             return autocurve::point_menu(app, ui, "playlist.point", automation, index);
         }
@@ -1876,6 +1877,26 @@ pub fn show(app: &mut LoopcraftApp, ui: &mut Ui) {
             && item(ui, "unique", crate::i18n::tl!("Make unique"), clip.audio.frozen == 0)
         {
             action = Some(("playlist.makeUnique", json!({"clip": i})));
+        }
+        if let ClipSource::Pattern { index } = clip.source
+            && clip.audio.frozen == 0
+            && project.patterns.len() > 1
+        {
+            for (id, label, preserve) in [
+                ("playlist.menu.replace", crate::i18n::tl!("Replace with full pattern"), false),
+                ("playlist.menu.preserve", crate::i18n::tl!("Replace pattern and keep trim"), true),
+            ] {
+                let entry = widgets::sub_menu(ui, label, |ui| {
+                    egui::ScrollArea::vertical().max_height(320.0).show(ui, |ui| {
+                        for (pattern, pat) in project.patterns.iter().enumerate() {
+                            if item(ui, &format!("pattern{pattern}"), &pat.name, pattern != index) {
+                                action = Some(("playlist.setClip", json!({"clip": i, "pattern": pattern, "preserveTrim": preserve})));
+                            }
+                        }
+                    });
+                });
+                subs.push((id, label.to_string(), entry));
+            }
         }
         // The selection becomes one group; a grouped clip can leave with the rest of its group.
         if item(ui, "group", crate::i18n::tl!("Group"), group.len() > 1) {
@@ -1967,6 +1988,9 @@ pub fn show(app: &mut LoopcraftApp, ui: &mut Ui) {
             }
             if item(ui, "properties", crate::i18n::tl!("Properties and LFO…"), true) {
                 action = Some(("automation.props", json!({"automation": index})));
+            }
+            if item(ui, "mergeAutomation", crate::i18n::tl!("Merge selected clips"), group.len() > 1) {
+                action = Some(("playlist.mergeAutomation", json!({"clips": group, "inSight": true})));
             }
         }
         ui.separator();
