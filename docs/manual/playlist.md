@@ -49,7 +49,7 @@ Any kind of clip can go on any track.
 
 With any tool:
 
-- Right-click a clip to delete it.
+- Right-click a clip to delete it; drag with the right button to delete every clip you pass over (only those: not the rest of their groups).
 - <kbd>Shift</kbd>+click adds a clip to the selection; <kbd>Shift</kbd>+drag drags a copy.
 - <kbd>Ctrl</kbd>+click slices a clip; <kbd>Ctrl</kbd>+drag on empty space selects.
 - <kbd>Alt</kbd> while dragging leaves the grid.
@@ -83,6 +83,15 @@ Click the small triangle at a clip's top right corner, or <kbd>Alt</kbd>+right-c
 | Group, Ungroup | With two or more clips selected: they then move, mute and delete as one while **Options ▸ Enable groups** is on |
 | Consolidate selected clips to audio… | Bounces the clip, or the selected clips, in place: see below |
 | Select all of this source | Selects every clip of the same pattern or sound |
+| Select stacked clips | Selects every clip that lies exactly on top of another on its track (same start and length), leaving the lowest of each stack unselected |
+| Select overlapping clips | Selects every clip that overlaps a lower clip on its track, however much, leaving the lowest. Clips that only touch end to start do not overlap |
+
+To remove just the selected layers when clips are grouped, turn off **Options ▸ Enable groups**,
+press <kbd>Delete</kbd> over the Playlist, then turn groups back on. With groups enabled, Delete
+also removes other clips in the same groups.
+
+Automation can get the selected clip indices from the `clips` result of `playlist.selectStacked`
+or `playlist.selectOverlapping`. Both commands skip the hidden originals on frozen tracks.
 
 ### Consolidating clips to audio
 
@@ -127,7 +136,7 @@ Its menu adds:
 | Remove fades | |
 | Fade curve | Straight, equal power or S-curve, for both fades |
 | Crossfade | Fades the clip into its neighbours: see [Crossfades](#crossfades) |
-| Pitch and stretch… | The clip's own transpose (±24 semitones), fine pitch (±100 cents) and stretch (0.25 to 4 times as long) |
+| Pitch and stretch… | The clip's own transpose (±24 semitones), fine pitch (±100 cents), stretch (0.25 to 4 times as long) and Keep length (repitch at the same length) |
 | Fit to bars… | Stretches the clip to last that many bars |
 | Reset stretch | Back to the sample's own length |
 | Chop at transients… | Cuts the clip at the hits of its sample. Sensitivity sets how faint a hit still cuts |
@@ -166,7 +175,8 @@ in of the second to the length of the overlap. The two fades show as an X over t
   sampler's **Stretch quality** (Tonal or Rhythmic).
 - A clip's **pitch** on an unstretched clip plays the sample faster or slower, so what the clip
   plays gets shorter or longer. On a stretched clip the pitch changes and the length stays. To
-  repitch without changing the length, set the stretch to something other than 1 (1.01 will do).
+  repitch without changing the length at a stretch of 1, switch on **Keep length** in Pitch and
+  stretch…: the clip then plays a stretched copy at its pitch, as long as the sample.
 
 ## Tracks
 

@@ -746,6 +746,7 @@
 	Jump to previous marker	קפיצה לסימנייה הקודמת
 	Keep	שמירה
 	Keep every command you run from now on as a script	שמירת כל פקודה שתופעל מעתה כסקריפט
+	Keep length	שמירת אורך
 	Keep short notes	שמירת תווים קצרים
 	Keep the backups in another folder	שמירת הגיבויים בתיקייה אחרת
 	Keep the backups in the user data folder again	החזרת שמירת הגיבויים לתיקיית נתוני המשתמש
@@ -1638,7 +1639,9 @@
 	Select it	בחירה
 	Select mixer track	בחירת ערוץ מיקסר
 	Select note at cursor	בחירת תו בסמן
+	Select overlapping clips	בחירת קליפים חופפים
 	Select pattern	בחירת תבנית
+	Select stacked clips	בחירת קליפים מוערמים
 	Select this mixer track	בחירת ערוץ מיקסר זה
 	Select time	בחירת טווח זמן
 	Select track	בחירת רצועה
