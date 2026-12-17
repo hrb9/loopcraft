@@ -12,7 +12,7 @@ use crate::export::Rows;
 use crate::theme as t;
 use crate::widgets;
 
-const SIZE: egui::Vec2 = vec2(500.0, 284.0);
+const SIZE: egui::Vec2 = vec2(500.0, 314.0);
 const PAD: f32 = 12.0;
 
 /// Opens the dialog on the MIDI file at `path`: set to make a project of it when the open one is
@@ -183,6 +183,29 @@ fn body(app: &mut LoopcraftApp, ui: &mut Ui, dialog: &mut Dialog) -> bool {
         };
     }
 
+    // Into a pattern: the MIDI channels of the file whose notes are taken, each one a light.
+    let row = rows.next(when(!arranged), crate::i18n::tl!("MIDI channels"));
+    let pitch = (row.width() + 2.0) / 16.0;
+    let rtl = crate::i18n::is_rtl();
+    for ch in 1..=16u8 {
+        let slot = if rtl { 16 - ch } else { ch - 1 };
+        let at = Rect::from_min_size(row.min + vec2(pitch * f32::from(slot), 0.0), vec2(pitch - 2.0, row.height()));
+        let on = o.channels.contains(&ch);
+        let hint = crate::i18n::tl!("Click to take or leave out the notes on this MIDI channel of the file, whichever track they are on");
+        let id = format!("midiImport.channels.{ch}");
+        if widgets::text_button(app, when(!arranged), &id, at, &ch.to_string(), on, hint) {
+            match o.channels.binary_search(&ch) {
+                Ok(at) => _ = o.channels.remove(at),
+                Err(at) => o.channels.insert(at, ch),
+            }
+        }
+        // Assistive technology hears what the number is for, and whether it is on or off.
+        widgets::access(app, when(!arranged), egui::Id::unique(&id), |node| {
+            node.set_label(crate::i18n::fmt("MIDI channel {ch}", &[("ch", &ch.to_string())]));
+            node.set_toggled(on.into());
+        });
+    }
+
     let foot = Rect::from_min_max(pos2(inner.left(), inner.bottom() - 24.0), inner.max);
     let (cancel, go) = if crate::i18n::is_rtl() {
         let (go, cancel) = Rect::from_min_max(foot.min, pos2(foot.left() + 196.0, foot.bottom())).split_left_right_at_fraction(0.5);
@@ -342,6 +365,25 @@ mod tests {
         rig.click("midiImport.part");
         rig.click("midiImport.part");
         assert_eq!(rig.app().session.view.midi_import.as_ref().unwrap().options.part, Some(1));
+        // Every MIDI channel is taken until one is left out; a second click takes it again.
+        let channels = |rig: &Rig| rig.app().session.view.midi_import.as_ref().unwrap().options.channels.clone();
+        rig.click("midiImport.channels.3");
+        assert_eq!(channels(&rig), [1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]);
+        rig.click("midiImport.channels.3");
+        assert_eq!(channels(&rig), (1..=16).collect::<Vec<u8>>());
+        // A screen reader hears each channel by its purpose, on and off.
+        {
+            use egui::accesskit::{Role, Toggled};
+            use egui_kittest::kittest::{NodeT, Queryable};
+            let told = |rig: &Rig| rig.h.get_by_role_and_label(Role::Button, "MIDI channel 4").accesskit_node().toggled();
+            assert_eq!(told(&rig), Some(Toggled::True));
+            rig.click("midiImport.channels.4");
+            rig.frames(2);
+            assert_eq!(told(&rig), Some(Toggled::False));
+            rig.click("midiImport.channels.4");
+            rig.frames(2);
+            assert_eq!(told(&rig), Some(Toggled::True));
+        }
 
         // Import: the second part's notes land in the selected channel, and the dialog is gone.
         rig.click("midiImport.go");

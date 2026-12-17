@@ -80,6 +80,7 @@
 	A render is still running in the background.	תהליך רינדור עדיין פועל ברקע.
 	A swung lo-fi beat: worn keys, strings and vinyl hiss	מקצב Lo-Fi בסווינג: קלידים חמים, מיתרים ורחש ויניל
 	A trace of noise that hides the rounding to 16 bits	עקבת רעש קלה שמסתירה את העיגול ל-16 סיביות
+	A velocity curve holds {max} points at most: take one away first	עקומת עוצמה מכילה לכל היותר {max} נקודות: יש להסיר נקודה אחת תחילה
 	ARR	עיבוד
 	About LoopCraft	אודות LoopCraft
 	Accent	הדגשה
@@ -128,9 +129,11 @@
 	Add {plugin} as a channel	הוספת {plugin} כערוץ
 	Add {plugin} to the selected mixer track ({track})	הוספת {plugin} לערוץ המיקסר הנבחר ({track})
 	Additive	סינתזה אדיטיבית
+	Adds a point in the widest gap, on the curve as it runs	הוספת נקודה במרווח הרחב ביותר, על העקומה הנוכחית
 	After Hours	After Hours
 	Age	ותק
 	Align all channel editors	יישור כל עורכי הערוצים
+	Align to	יישור אל
 	All	הכול
 	All Crafting Apps	כל יישומי Craft
 	All channels as WAV files…	כל הערוצים כקובצי WAV…
@@ -187,6 +190,7 @@
 	Automation clip: click to add a point, drag a point, drag the middle of a stretch to bend it. Right-click a point for its menu; double-click opens the curve's editor	קליפ אוטומציה: לחיצה מוסיפה נקודה, גרירה מזיזה נקודה, וגרירת אמצע המקטע מכופפת אותו. לחיצה ימנית על נקודה פותחת תפריט; לחיצה כפולה פותחת את עורך העקומה
 	Automation clip: click to edit its curve, or drag it onto the playlist	קליפ אוטומציה: לחיצה לעריכת העקומה, או גרירה אל רשימת ההשמעה
 	Automation clip: click to select it, then click the grid to place it; right-click to delete	קליפ אוטומציה: לחיצה לבחירה ולאחר מכן לחיצה ברשת להצבה; לחיצה ימנית למחיקה
+	Automation clip: drag across the curve to write a point on each grid line (Shift: levels that hold), drag a point or the middle of a stretch to bend it. Double-click opens the curve's editor	קליפ אוטומציה: גרירה לאורך העקומה כותבת נקודה בכל קו רשת (Shift: רמות קבועות), גרירת נקודה או אמצע מקטע מכופפת אותו. לחיצה כפולה פותחת את עורך העקומה
 	Automation clips	קליפי אוטומציה
 	Automation for last tweaked parameter	אוטומציה לפרמטר האחרון ששונה
 	BPM	BPM
@@ -318,6 +322,7 @@
 	Click beside the picker to close it (Esc)	לחיצה מחוץ לבורר לסגירה (Esc)
 	Click for the next choice, right-click for the previous	לחיצה לאפשרות הבאה, לחיצה ימנית לקודמת
 	Click for the next: every part of the file merged, or one track or channel of it	לחיצה למעבר לאפשרות הבאה: מיזוג כל חלקי הקובץ, או רצועה או ערוץ יחיד מתוכו
+	Click to add a point, drag one to move it, right-click one to take it away	לחיצה להוספת נקודה, גרירה להזזתה, לחיצה ימנית להסרתה
 	Click to add an envelope point, drag one to move it, right-click one to remove it	לחיצה להוספת נקודת מעטפת, גרירה להזזה, לחיצה ימנית להסרה
 	Click to edit these notes in the piano roll	לחיצה לעריכת תווים אלה בפסנתרן
 	Click to load a SoundFont	לחיצה לטעינת SoundFont
@@ -326,6 +331,7 @@
 	Click to load an impulse response	לחיצה לטעינת תגובת הלם
 	Click to open or close this section	לחיצה לפתיחה או סגירה של מדור זה
 	Click to put the cursor there, drag to scrub; right-click a marker to remove it	לחיצה להצבת הסמן, גרירה להאזנה מהירה; לחיצה ימנית על סימנייה להסרתה
+	Click to take or leave out the notes on this MIDI channel of the file, whichever track they are on	לחיצה להכללה או השמטה של התווים בערוץ MIDI זה של הקובץ, ללא תלות ברצועה
 	Click, then press the new keys. Esc cancels, Delete clears	לחיצה ולאחר מכן הקשת הצירוף החדש. Esc לביטול, Delete לניקוי
 	Clip gain: drag up or down; double-click for 0 dB	הגבר קליפ: גרירה מעלה או מטה; לחיצה כפולה לאיפוס ל-0 dB
 	Clip launch mode	מצב הזנק קליפ
@@ -492,6 +498,7 @@
 	Dump score log to selected pattern	הזרמת יומן נגינה לתבנית הנבחרת
 	Duplicate	שכפול
 	Duplicate clip	שכפול קליפ
+	Duplicate clip as unique	שכפול קליפ כייחודי
 	Duplicate clips	שכפול קליפים
 	Duplicate notes	שכפול תווים
 	Each chord	כל אקורד
@@ -510,6 +517,7 @@
 	Edit surface control	עריכת פקד משטח
 	Edit tempo curve	עריכת עקומת טמפו
 	Edit tempo curve…	עריכת עקומת טמפו…
+	Edit the velocity curve of {port}	עריכת עקומת העוצמה של {port}
 	Editor shown	הצגת עורך
 	Effect	אפקט
 	Effect mix: {percent}% of the signal goes through the effect	מיזוג אפקט: {percent}% מהאות עובר דרך האפקט
@@ -583,6 +591,7 @@
 	Find first empty	איתור ריק ראשון
 	Find next empty	איתור ריק הבא
 	Find next empty (no naming)	איתור ריק הבא (ללא מתן שם)
+	Find stacked duplicates	איתור כפילויות מוערמות
 	Find the tempo of the selection, or of the whole sample, from its hits	איתור הטמפו של הבחירה, או של הדגימה כולה, לפי הפעימות שלה
 	Fine	עדין
 	Fine (Hz)	עדין (Hz)
@@ -595,6 +604,7 @@
 	Fit sample to tempo	התאמת דגימה לטמפו
 	Fit to bars	התאמה לתיבות
 	Fit to bars…	התאמה לתיבות…
+	Fixed	קבוע
 	Fixed vel	עוצמה קבועה
 	Flam	פלאם (Flam)
 	Flanger	פלנג'ר (Flanger)
@@ -681,9 +691,14 @@
 	How far off the curve Simplify lets a point be	הסטייה המרבית מהעקומה שמתיר כלי הפישוט לנקודה
 	How far the LFO swings	טווח התנודה של ה-LFO
 	How far the Pitch key moves the selection, in semitones	מספר חצאי הטונים שמזיז מקש גובה הצליל את הבחירה
+	How far the curve bends, or the velocity Fixed plays at. Drag up or down	מידת כיפוף העקומה, או העוצמה במצב קבוע. גרירה מעלה או מטה
 	How far velocities stray from note to note	מידת הסטייה של עוצמת הנגינה מתו לתו
 	How fast the LFO runs	מהירות הפעולה של ה-LFO
+	How hard a key is struck at the selected point. Drag up or down, or use the arrow keys	עוצמת ההקשה על הקליד בנקודה הנבחרת. גרירה מעלה או מטה, או שימוש במקשי החיצים
+	How hard a key is struck at the selected point: its neighbours hold it there	עוצמת ההקשה על הקליד בנקודה הנבחרת: הנקודות הסמוכות מגבילות את הטווח
+	How hard it plays at the selected point. Drag up or down, or use the arrow keys	עוצמת הניגון בנקודה הנבחרת. גרירה מעלה או מטה, או שימוש במקשי החיצים
 	How hard the notes are played	עוצמת ההקשה על התווים
+	How hard this keyboard's notes play: Soft makes light touches louder, Hard asks for a firmer strike, Fixed plays every note alike, Custom follows points you place	אופן תגובת העוצמה של מקלדת זו: רך מגביר נגיעות קלות, קשה דורש הקשה חזקה יותר, קבוע מנגן כל תו באותה עוצמה, מותאם אישית עוקב אחר הנקודות שנקבעו
 	How long a chord lasts	משך הניגון של אקורד
 	How long one cycle of the LFO takes	משך מחזור אחד של ה-LFO
 	How long the effect may ring on past the selection, over what follows	משך ההדהוד המותר לאפקט מעבר לסוף הבחירה, על גבי ההמשך
@@ -784,6 +799,7 @@
 	LINK TO…	קישור אל…
 	Language	שפה
 	Large	גדול
+	Last key: struck {struck} plays {plays}	קליד אחרון: הקשה {struck} מנגנת {plays}
 	Last tweaked	שינוי אחרון
 	Last tweaked: {label} (right-click a control to automate it or link a controller)	שונה לאחרונה: {label} (לחיצה ימנית על בקר מאפשרת אוטומציה או קישור לבקר)
 	Launch clip	הזנק קליפ
@@ -796,6 +812,7 @@
 	Layer: {layers}	שכבה: {layers}
 	Layout	פריסה
 	Leave this script without a shortcut	השארת סקריפט זה ללא קיצור
+	Left only	שמאל בלבד
 	Left out:\n{list}	הושמטו:\n{list}
 	Legato	לגאטו
 	Legato (Ctrl+L)	לגאטו (Ctrl+L)
@@ -838,6 +855,8 @@
 	List scripts	רשימת סקריפטים
 	List templates	רשימת תבניות
 	List this plugin first	הצגת תוסף זה בראש הרשימה
+	Listen to this MIDI input port	האזנה לכניסת MIDI זו
+	Listen to {port}	האזנה אל {port}
 	Lists the audio and MIDI devices again and reopens them	סריקה מחדש של התקני השמע וה-MIDI ופתיחתם
 	Lo-Fi	Lo-Fi
 	Load	טעינה
@@ -891,6 +910,8 @@
 	M	ר
 	MIDI	MIDI
 	MIDI channel of the pads	ערוץ MIDI של המשטחים
+	MIDI channel {ch}	ערוץ MIDI {ch}
+	MIDI channels	ערוצי MIDI
 	MIDI file summary	סיכום קובץ MIDI
 	MIDI file…	קובץ MIDI…
 	MIDI import options	אפשרויות ייבוא MIDI
@@ -964,7 +985,7 @@
 	Mixer track panning	צידוד ערוץ מיקסר
 	Mixer track settings	הגדרות ערוץ מיקסר
 	Mixer track volume: {db} dB (drag, with Alt for fine steps; double-click for 0 dB)	עוצמת ערוץ מיקסר: {db} dB (גרירה, Alt לצעדים עדינים; לחיצה כפולה לאיפוס ל-0 dB)
-	Mixer track: click to select and see its effects, double-click to rename, right-click to move, copy, save or delete it	ערוץ מיקסר: לחיצה לבחירה והצגת אפקטים, לחיצה כפולה לשינוי שם, לחיצה ימנית להזזה, העתקה, שמירה או מחיקה
+	Mixer track: click to select and see its effects, Ctrl+click or Shift+click to select several and move their faders together, double-click to rename, right-click to move, copy, save or delete it	ערוץ מיקסר: לחיצה לבחירה והצגת אפקטים, Ctrl+לחיצה או Shift+לחיצה לבחירה מרובה והזזת המחוונים יחד, לחיצה כפולה לשינוי שם, לחיצה ימנית להזזה, העתקה, שמירה או מחיקה
 	Mixer tracks	ערוצי מיקסר
 	Mixer – {track}	מיקסר – {track}
 	Mixes the sample's channels into one	ממזג את ערוצי הדגימה לערוץ אחד
@@ -1066,6 +1087,7 @@
 	Not available	לא זמין
 	Not linked	לא מקושר
 	Notch	חוסם פס צר (Notch)
+	Note	תו
 	Note properties	מאפייני תו
 	Note properties: change by	מאפייני תווים: שינוי יחסי
 	Note tools: they act on the selection, else the time selection, else every note	כלי תווים: פועלים על הבחירה, בהיעדרה על בחירת הזמן, ואחרת על כל התווים
@@ -1388,6 +1410,7 @@
 	Play	ניגון
 	Play / stop	ניגון / עצירה
 	Play a note	ניגון תו
+	Play cut-off notes in clips	ניגון תווים קטועים בקליפים
 	Play forwards	ניגון קדימה
 	Play the sample	ניגון הדגימה
 	Play the selection, or from the cursor on	ניגון הבחירה, או מהסמן והלאה
@@ -1395,6 +1418,7 @@
 	Playlist snap	הצמדת רשימת השמעה
 	Playlist tracks	רצועות רשימת השמעה
 	Playlist, {clips} clips on {tracks} tracks, {selected} selected	רשימת השמעה, {clips} קליפים על {tracks} רצועות, {selected} נבחרו
+	Plays	ניגון
 	Plays a short note on the selected channel	מנגן תו קצר בערוץ הנבחר
 	Plays the riff backwards	מנגן את הריף לאחור
 	Pluck	פריטה (Pluck)
@@ -1405,6 +1429,7 @@
 	Plugin picker	בורר תוספים
 	Plugins	תוספים
 	Point value	ערך נקודה
+	Point {n}: {x} to {y}	נקודה {n}: {x} אל {y}
 	Points land on the grid the snap setting names	הנקודות נצמדות לרשת שהוגדרה בהגדרת ההצמדה
 	Polyphony, cut, arpeggio, echo, time, tuning	פוליפוניה, חיתוך, ארפג'יו, הד, תזמון, כוונון
 	Porta	פורטמנטו
@@ -1484,11 +1509,13 @@
 	Recent	אחרונים
 	Recent projects	פרויקטים אחרונים
 	Record	הקלטה
+	Record as steps	הקלטה כצעדים
 	Record audio input	הקלטת קלט שמע
 	Record audio input: recording takes the audio input into the playlist	הקלטת קלט שמע: ההקלטה מנתבת את קלט השמע אל רשימת ההשמעה
 	Record automation	הקלטת אוטומציה
 	Record macro	הקלטת מאקרו
 	Record notes	הקלטת תווים
+	Record starts playback	הקלטה מתחילה ניגון
 	Record the performance	הקלטת הביצוע
 	Record the performance: what is launched is written into the playlist where it plays, one undo step when recording stops	הקלטת הביצוע: מה שמוזנק נכתב לרשימת ההשמעה במקום שבו הוא מתנגן, כצעד ביטול אחד בסיום ההקלטה
 	Record: typing-keyboard and MIDI notes go into the playing pattern; with Options > Record audio input, the input is recorded into the playlist in song mode	הקלטה: תווים ממקלדת ההקלדה ומ-MIDI נכנסים לתבנית המתנגנת; עם אפשרויות > הקלטת קלט שמע, הקלט מוקלט לרשימת ההשמעה במצב שיר
@@ -1571,6 +1598,7 @@
 	Revert to saved	חזרה לגרסה השמורה
 	Rhythmic	קצבי
 	Riff machine	מחולל ריפים
+	Right only	ימין בלבד
 	Right-click a knob or fader and choose Link to controller…	לחיצה ימנית על כפתור סיבובי או מחוון ובחירה בקישור לבקר…
 	Rimshot	מכת שפה (Rimshot)
 	Ring Modulator	מאפנן טבעת
@@ -1580,6 +1608,7 @@
 	Root	שורש
 	Root key	קליד שורש
 	Rotate left	הזזה מחזורית שמאלה
+	Rotate notes	הזזה מחזורית של תווים
 	Rotate right	הזזה מחזורית ימינה
 	Rotate steps	הזזה מחזורית של צעדים
 	Route selected channel here	ניתוב הערוץ הנבחר לכאן
@@ -1596,6 +1625,7 @@
 	SEL	בחירה
 	SHORT-TERM	טווח קצר
 	SONG	שיר
+	STEP	צעד
 	Sample	דגימה
 	Sample cannot be played — the synthesised space plays	לא ניתן לנגן את הדגימה — המרחב המסונתז מתנגן
 	Sample not found — click to replace	הדגימה לא נמצאה — לחיצה להחלפה
@@ -1632,6 +1662,7 @@
 	Scale snap: notes drawn and moved land on the highlighted scale	הצמדה לסולם: תווים שנוספים או מוזזים נצמדים לסולם המודגש
 	Scale: Off	סולם: כבוי
 	Scene {scene}: launch the clips that start at bar {bar}, on every track, together	סצנה {scene}: הזנקת כל הקליפים המתחילים בתיבה {bar}, בכל הרצועות, יחד
+	Score	פרטיטורה
 	Script output	פלט סקריפט
 	Scripts	סקריפטים
 	Scroll through the mixer tracks	גלילה בין ערוצי המיקסר
@@ -1657,6 +1688,8 @@
 	Select overlapping clips	בחירת קליפים חופפים
 	Select pattern	בחירת תבנית
 	Select stacked clips	בחירת קליפים מוערמים
+	Select stacked duplicates	בחירת כפילויות מוערמות
+	Select the time of the clips	בחירת טווח הזמן של הקליפים
 	Select this mixer track	בחירת ערוץ מיקסר זה
 	Select time	בחירת טווח זמן
 	Select track	בחירת רצועה
@@ -1665,6 +1698,7 @@
 	Select: drag a box around notes, click one to pick it	בחירה: גרירת מסגרת סביב תווים, לחיצה לבחירת תו
 	Selected	נבחר
 	Selected file	קובץ נבחר
+	Selection ends at {place}	הבחירה מסתיימת ב-{place}
 	Semitone down (Shift+Down)	חצי טון מטה (Shift+Down)
 	Semitone up (Shift+Up)	חצי טון מעלה (Shift+Up)
 	Semitones	חצאי טון
@@ -1689,6 +1723,7 @@
 	Seventh	שביעית
 	Shape	צורה
 	Shapes	צורות
+	Shapes this keyboard's velocity curve below the list	עיצוב עקומת העוצמה של מקלדת זו מתחת לרשימה
 	Shift	היסט
 	Shift (Hz)	היסט (Hz)
 	Shift ms	היסט (מילישנ׳)
@@ -1733,7 +1768,7 @@
 	Slice clip	פריסת קליפ
 	Slice here	פריסה כאן
 	Slice notes	פריסת תווים
-	Slice: click a clip to cut it in two at the grid	סכין: לחיצה על קליפ חותכת אותו לשניים ברשת
+	Slice: click a clip to cut it in two at the grid, or drag up or down across lanes to cut every clip crossed	סכין: לחיצה על קליפ חותכת אותו לשניים ברשת, או גרירה מעלה או מטה על פני רצועות לחיתוך כל קליפ בדרך
 	Slice: click a note to cut it in two	סכין: לחיצה על תו חותכת אותו לשניים
 	Slicer	פורס (Slicer)
 	Slices	פרוסות
@@ -1749,6 +1784,7 @@
 	Smart disable: on	השבתה חכמה: פעילה
 	Smooth	חלק
 	Smooth (ms)	החלקה (מילישנ׳)
+	Smooth scrolling	גלילה חלקה
 	Smoothing	החלקה
 	Snap	הצמדה
 	Snap end	הצמדת סיום
@@ -1798,10 +1834,12 @@
 	Start a new project	פתיחת פרויקט חדש
 	Start a new project from the template {name}	יצירת פרויקט חדש מהתבנית {name}
 	Start on input	התחלה בקלט
-	Start on input: recording waits for the first note or sound	התחלה עם קלט: ההקלטה ממתינה לתו או לצליל הראשון
+	Start on input: Play waits for the first note (or, recording, a sound)	התחלה עם קלט: הניגון ממתין לתו הראשון (או לצליל, בעת הקלטה)
 	Start recording	התחלת הקלטה
 	Starting at	התחלה ב
 	Step	צעד
+	Step drawing	ציור צעדים
+	Step drawing: the pencil's drag through an automation clip writes a point on each grid line it crosses; with Shift, levels that hold until the next	ציור צעדים: גרירת העיפרון על קליפ אוטומציה כותבת נקודה בכל קו רשת נחצה; עם Shift, רמות קבועות עד לקו הבא
 	Step drums, a bass, chords, a lead and an arpeggio	תופי צעד, בס, אקורדים, מוביל וארפג'יו
 	Step edit	עריכת צעדים
 	Step edit: notes played while recording is armed go in at the cursor, which steps on	עריכת צעדים: תווים המנוגנים בזמן שההקלטה דרוכה נכנסים במיקום הסמן, שמתקדם צעד קדימה
@@ -1810,6 +1848,7 @@
 	Step {step}	צעד {step}
 	Step: click or drag across to switch on, with the right button to switch off	צעד: לחיצה או גרירה להפעלה, לחיצה ימנית לכיבוי
 	Steps	צעדים
+	Stereo	סטריאו
 	Stereo Imager	מעצב תמונה סטריאופונית
 	Stereo spread	פיזור סטריאו
 	Stereo width	רוחב סטריאו
@@ -1817,6 +1856,7 @@
 	Stop	עצירה
 	Stop all	עצירת הכול
 	Stop all: every track stops at the next line of the quantisation	עצירת הכול: כל רצועה נעצרת בגבול הקוונטיזציה הבא
+	Stop disarms Record	עצירה מבטלת חימוש להקלטה
 	Stop here	עצירה כאן
 	Stop looking in this folder	הפסקת החיפוש בתיקייה זו
 	Stop playing	עצירת הניגון
@@ -1836,11 +1876,15 @@
 	Strength	עוצמה
 	Stretch	מתיחה
 	Stretch (times)	מתיחה (יחס)
+	Stretch handle: drag to stretch or squeeze the selected notes, their places and lengths alike, from the first one's start. Alt ignores snap; Left and Right move the end a grid step, with Ctrl a bar	ידית מתיחה: גרירה למתיחה או כיווץ של התווים הנבחרים, מיקומם ואורכם יחד, מתחילת התו הראשון. Alt מתעלם מהצמדה; חץ שמאלה וימינה מזיזים את הסוף בצעד רשת, ועם Ctrl בתיבה
+	Stretch notes	מתיחת תווים
 	Stretch quality	איכות מתיחה
+	Strike a key to see where it lands	הקשה על קליד מציגה היכן הוא נוחת על העקומה
 	String Ensemble	אנסמבל מיתרים
 	Strip silence	הסרת שקט
 	Strip silence…	הסרת שקט…
 	Strip width: compact, wide, or large with taller meters	רוחב ערוץ: דחוס, רחב או גדול עם מדים גבוהים יותר
+	Struck	הקשה
 	Strum	פריטה מדורגת (Strum)
 	Stutter	גמגום (Stutter)
 	Style	סגנון
@@ -1883,6 +1927,8 @@
 	Take the riff back out and close	ביטול הריף וסגירה
 	Take this folder out of the browser	הסרת תיקייה זו מהדפדפן
 	Take this notice away	סגירת הודעה זו
+	Takes every point away: notes play as struck	הסרת כל הנקודות: התווים מתנגנים כפי שהוקשו
+	Takes the selected point away	הסרת הנקודה הנבחרת
 	Tall	גבוה
 	Taller keys (Ctrl+Alt+scroll)	קלידים גבוהים יותר (Ctrl+Alt+גלילה)
 	Tap tempo	הקשת טמפו
@@ -1908,6 +1954,7 @@
 	The chords by scale degree, 1 to 7, as digits or roman numerals: 1 5 6 4	האקורדים לפי דרגות הסולם, 1 עד 7, בספרות רגילות או רומיות: 1 5 6 4
 	The clip's properties: an LFO on top of the drawn curve	מאפייני הקליפ: LFO על גבי העקומה המצוירת
 	The computer keyboard plays the selected channel	מקלדת המחשב מנגנת בערוץ הנבחר
+	The curve is full: an automation clip holds at most {max} points, and the stroke stops there	העקומה מלאה: קליפ אוטומציה מכיל לכל היותר {max} נקודות, והמשיכה נעצרת שם
 	The desk's colour: {id}, as the theme has it	צבע הרקע: {id}, לפי ערכת הנושא
 	The device LoopCraft plays through	ההתקן שדרכו LoopCraft מנגן
 	The device audio is recorded from	ההתקן שממנו מוקלט השמע
@@ -1925,6 +1972,7 @@
 	The peak the Normalise key brings the selection to	השיא שאליו מביא כפתור הנרמול את הבחירה
 	The pencil: zoomed in until the samples show, drag over the waveform to draw them; Repair smooths a short selection	העיפרון: בהתקרבות עד להצגת הדגימות, גרירה על צורת הגל מציירת אותן; תיקון מחליק בחירה קצרה
 	The playlist has no clips to launch yet	אין עדיין קליפים להזנק ברשימת ההשמעה
+	The point the velocities below and Remove are for	הנקודה שעבורה פועלים ערכי העוצמה למטה וכפתור ההסרה
 	The preset the effect runs with (a mixer slot's runs as it is set)	הערכה המוכנה שבה מופעל האפקט (חריץ מיקסר רץ כפי שהוגדר)
 	The progression goes round until the riff is this long	המהלך חוזר עד שהריף מגיע לאורך זה
 	The rate asked of the device; it may offer only its own	הקצב המבוקש מההתקן; ייתכן שההתקן מציע רק קצבים משלו
@@ -2056,6 +2104,8 @@
 	Vel > vol	עוצמה > ווליום
 	Vel > volume	עוצמה > עוצמת שמע
 	Velocity	עוצמה
+	Velocity amount of {port}	מידת עוצמת ההקשה של {port}
+	Velocity curve of {port}	עקומת העוצמה של {port}
 	Velocity shading: off	הצללת עוצמה: כבויה
 	Velocity shading: on	הצללת עוצמה: פעילה
 	Version {version}	גרסה {version}
@@ -2080,10 +2130,12 @@
 	WAV	WAV
 	WAV and FLAC hold the sound exactly, MP3 and OGG a small copy of it, a MIDI file the notes	WAV ו-FLAC שומרים את הצליל במדויק, MP3 ו-OGG גרסה דחוסה, וקובץ MIDI את התווים
 	WAV file…	קובץ WAV…
+	WAV: both sides, the two mixed into one channel, or one side alone	WAV: שני הערוצים, מיזוג שניהם לערוץ אחד, או צד אחד בלבד
 	Wait	המתנה
 	Waiting for a controller: {target}	המתנה לבקר: {target}
 	Waiting for a controller: {target} (and {more} more)	המתנה לבקר: {target} (ועוד {more})
 	Waiting for input: the first note or sound starts recording	המתנה לקלט: התו או הצליל הראשון מתחיל את ההקלטה
+	Waiting for input: the first note starts playback	המתנה לקלט: התו הראשון מתחיל את הניגון
 	Waveform	צורת גל
 	Wavetable	Wavetable
 	Welcome	ברוכים הבאים
@@ -2129,6 +2181,7 @@
 	Zoom to pattern	התאמה לתבנית
 	Zoom to selection	התאמה לבחירה
 	Zoom to the selected clips or time	התאמה לקליפים או לטווח הזמן הנבחרים
+	as struck	כפי שהוקש
 	bar {bar} beat {beat}	תיבה {bar} פעימה {beat}
 	bar {bar} step {step}, {long}	תיבה {bar} צעד {step}, {long}
 	bar {bar} · beat {beat} · +{tick}	תיבה {bar} · פעימה {beat} · +{tick}
@@ -2172,14 +2225,14 @@
 	{found} found	נמצאו {found}
 	{found} found, {left} left out	נמצאו {found}, {left} הושמטו
 	{fps} fps	{fps} fps
-	{hint}. Alt: off the grid. Right-click deletes a clip, Alt+right-click opens its menu. Shift+click adds to the selection, Shift+drag copies, Ctrl+click slices, Ctrl+drag on empty space selects. On an audio clip Shift+drag on its end stretches it and Ctrl+Alt+drag slides what it plays. Ctrl+X, C, V cut, copy and paste; Ctrl+B duplicates, Ctrl+E splits at the playhead, Ctrl+F crossfades	{hint}. Alt: מחוץ לרשת. לחיצה ימנית מוחקת קליפ, Alt+לחיצה ימנית פותחת תפריט. Shift+לחיצה מוסיפה לבחירה, Shift+גרירה מעתיקה, Ctrl+לחיצה פורסת, Ctrl+גרירה באזור ריק בוחרת. בקליפ שמע Shift+גרירה בקצה מותחת ו-Ctrl+Alt+גרירה מסיטה את התוכן. Ctrl+X, C, V גוזרים, מעתיקים ומדביקים; Ctrl+B משכפל, Ctrl+E מפצל בסמן הניגון, Ctrl+F מצליב דעיכות
+	{hint}. Alt: off the grid. Right-click deletes a clip, Alt+right-click opens its menu. Shift+click adds to the selection, Shift+drag copies, Ctrl+click slices, Ctrl+drag on empty space selects. On an audio clip Shift+drag on its end stretches it and Ctrl+Alt+drag slides what it plays. Ctrl+X, C, V cut, copy and paste; Ctrl+B duplicates, Ctrl+E splits at the playhead, Ctrl+F crossfades; Ctrl+Enter selects the time of the selected clips, else of the view	{hint}. Alt: מחוץ לרשת. לחיצה ימנית מוחקת קליפ, Alt+לחיצה ימנית פותחת תפריט. Shift+לחיצה מוסיפה לבחירה, Shift+גרירה מעתיקה, Ctrl+לחיצה פורסת, Ctrl+גרירה באזור ריק בוחרת. בקליפ שמע Shift+גרירה בקצה מותחת ו-Ctrl+Alt+גרירה מסיטה את התוכן. Ctrl+X, C, V גוזרים, מעתיקים ומדביקים; Ctrl+B משכפל, Ctrl+E מפצל בסמן הניגון, Ctrl+F מצליב דעיכות; Ctrl+Enter בוחר את טווח הזמן של הקליפים הנבחרים, אחרת של התצוגה
 	{hint}. Double-click or Alt+click a note for its properties, right-click it to delete it, right-click empty space for the note tools. Ctrl+drag selects, Shift+click adds to the selection, Alt ignores snap. Ctrl+Up/Down moves the selection an octave, Shift+Up/Down a semitone, Shift+Left/Right a grid step, Ctrl+Left/Right a bar	{hint}. לחיצה כפולה או Alt+לחיצה על תו פותחות מאפיינים, לחיצה ימנית מוחקת תו, לחיצה ימנית בשטח ריק פותחת כלי תווים. Ctrl+גרירה בוחרת, Shift+לחיצה מוסיפה לבחירה, Alt מתעלם מהצמדה. Ctrl+למעלה/למטה מזיז אוקטבה, Shift+למעלה/למטה חצי טון, Shift+שמאלה/ימינה צעד רשת, Ctrl+שמאלה/ימינה תיבה
 	{kb} KB	{kb} KB
 	{keys} was the shortcut of {names}: it has none now	{keys} היה הקיצור של {names}: כעת אין קיצור
 	{key}: plays the selected channel, harder the lower you press	{key}: ניגון בערוץ הנבחר, חזק יותר ככל שלוחצים נמוך יותר
 	{label} failed	{label} נכשל
 	{label}: done	{label}: הושלם
-	{label}: drag a note's handle up or down	{label}: גרירת ידית התו מעלה או מטה
+	{label}: drag a note's handle up or down, Shift+drag across notes to give them all one value	{label}: גרירת ידית התו מעלה או מטה, Shift+גרירה על פני תווים לקביעת ערך אחיד לכולם
 	{length}{tail}, {prefix}{mb} MB{suffix}	{length}{tail}, {prefix}{mb} MB{suffix}
 	{lines}, {failed} failed	{lines}, {failed} נכשלו
 	{mb} MB	{mb} MB
@@ -2211,6 +2264,7 @@
 	{tool}. Drag a stretch's handle to bend it. Right-click a point for its menu, a handle to straighten it. Ctrl+scroll zooms	{tool}. גרירת ידית מקטע מכופפת אותו. לחיצה ימנית על נקודה פותחת תפריט, ועל ידית מיישרת אותו. Ctrl+גלילה משנה זום
 	{track} to master: click to switch the route on or off, right-click for routing	{track} לראשי: לחיצה להפעלת הניתוב או כיבויו, לחיצה ימנית לאפשרויות ניתוב
 	{track}, {clip} clip {slot}, {state}	{track}, {clip} קליפ {slot}, {state}
+	{x} plays {y}	{x} מנגן {y}
 	— MB	— MB
 @id	language.name	עברית
 @plural	Every {n} second|Every {n} seconds	כל {n} שנייה|כל {n} שניות|כל {n} שניות

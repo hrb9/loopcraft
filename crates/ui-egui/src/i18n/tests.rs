@@ -409,7 +409,7 @@ fn all_ui_strings_and_static_tables_covered_with_zero_dead_keys() {
         "Paint: drag to lay copies of the selected pattern end to end along a track",
         "Delete: click or drag over clips to remove them",
         "Mute: click a clip to mute or unmute it",
-        "Slice: click a clip to cut it in two at the grid",
+        "Slice: click a clip to cut it in two at the grid, or drag up or down across lanes to cut every clip crossed",
         "Select: drag a box around clips, click one to pick it, drag the selection to move it",
         "Add or move an automation point",
         "Write",
